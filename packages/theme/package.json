@@ -1,0 +1,40 @@
+{
+  "name": "@georobotix/theme",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./tokens.css": "./dist/tokens.css",
+    "./typography.css": "./dist/typography.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build:js": "tsup",
+    "generate:typography": "tsx scripts/generate-typography.ts",
+    "generate:tokens": "tsx scripts/generate-tokens.ts",
+    "build": "npm run build:js && npm run generate:typography && npm run generate:tokens",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@fontsource/roboto": "^5.3.0",
+    "@fontsource/roboto-mono": "^5.3.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/georobotix/georobotix-ui.git",
+    "directory": "packages/theme"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  }
+}
