@@ -32,12 +32,19 @@ jobs:
       - name: Build @georobotix/vue
         run: npm run build -w @georobotix/vue
 
-      - name: Publish @georobotix/theme
-        run: npm publish -w @georobotix/theme
+      # A package is only published when its package.json version isn't in the
+      # registry yet, so a package that wasn't bumped is skipped instead of failing
+      # the run. Bump a package's version to release changes to it.
+      - name: Publish packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Publish @georobotix/vue
-        run: npm publish -w @georobotix/vue
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for dir in packages/theme packages/vue; do
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            if [ -n "$(npm view "$name@$version" version 2>/dev/null)" ]; then
+              echo "::notice::$name@$version is already published, skipping."
+            else
+              npm publish -w "$name"
+            fi
+          done
