@@ -1,0 +1,23 @@
+{
+  "$schema": "https://shadcn-vue.com/schema/registry.json",
+  "name": "georobotix",
+  "homepage": "https://github.com/georobotix/georobotix-ui",
+  "items": [
+    {
+      "name": "button",
+      "type": "registry:ui",
+      "title": "Button",
+      "description": "A button component for GeoRobotix applications.",
+      "files": [
+        {
+          "path": "src/components/ui/button/Button.vue",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/components/ui/button/index.ts",
+          "type": "registry:ui"
+        }
+      ]
+    }
+  ]
+}

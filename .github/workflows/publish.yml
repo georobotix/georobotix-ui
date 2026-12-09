@@ -24,7 +24,20 @@ jobs:
 
       - run: npm ci
 
+      # @georobotix/vue's CSS build imports @georobotix/theme/tokens.css from dist,
+      # so the theme must be built before the vue package.
+      - name: Build @georobotix/theme
+        run: npm run build -w @georobotix/theme
+
+      - name: Build @georobotix/vue
+        run: npm run build -w @georobotix/vue
+
       - name: Publish @georobotix/theme
         run: npm publish -w @georobotix/theme
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish @georobotix/vue
+        run: npm publish -w @georobotix/vue
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
