@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // Visualization wizard, modeled on MorpheusX's VizWizForm.vue.
-// The Type step is skipped: the wizard opens on Data. Steps after Data are placeholders
-// until they are ported.
+// Create mode: Type -> Data -> ...; edit mode starts on Data. Steps after Data are
+// placeholders until they are ported.
 import { computed, markRaw, onMounted, ref, watch } from "vue";
 import { randomUUID } from "osh-js/source/core/utils/Utils";
+import { VisualizationRegistry } from "@/registry/VisualizationRegistry";
 import { useVizWizStore } from "@/stores/vizwiz.store";
 import SelectData from "./steps/SelectData.vue";
+import SelectType from "./steps/SelectType.vue";
 import {
   Alert,
   AlertTitle,
@@ -32,7 +34,7 @@ const props = withDefaults(
     mode?: WizardMode;
     /** Name of the visualization being edited, shown as a banner in edit mode. */
     vizName?: string;
-    /** Steps to show. Defaults to the Data step and a placeholder. */
+    /** Steps to show. Defaults to Type (create mode only), Data and a placeholder. */
     steps?: WizardStep[];
     loading?: boolean;
   }>(),
@@ -45,17 +47,38 @@ const emit = defineEmits<{
 
 const vizwizStore = useVizWizStore();
 
-const defaultSteps: WizardStep[] = [
-  {
-    id: "select-data",
-    label: "Select System & Datasource",
-    short: "Data",
-    component: markRaw(SelectData),
-  },
-  { id: "placeholder", label: "Next steps", short: "...", component: null },
-];
+const selectTypeComponent = markRaw(SelectType);
+const selectDataComponent = markRaw(SelectData);
 
-const completeSteps = computed(() => props.steps ?? defaultSteps);
+// Descriptor of the type chosen in the Type step, if any
+const selectedDescriptor = computed(() => VisualizationRegistry[vizwizStore.visualizationType]);
+
+const defaultSteps = computed<WizardStep[]>(() => {
+  const descriptor = selectedDescriptor.value;
+  return [
+    ...(props.mode === "create"
+      ? [
+          {
+            id: "select-type",
+            label: "Select Visualization Type",
+            short: "Type",
+            component: selectTypeComponent,
+          },
+        ]
+      : []),
+    {
+      id: "select-data",
+      label: `Select System & Datasource${descriptor ? ` - ${descriptor.label}` : ""}`,
+      short: "Data",
+      component: selectDataComponent,
+      // Undefined values fall back to SelectData's defaults.
+      props: { supportsCs: descriptor?.supportsCs, requireCs: descriptor?.requireCs },
+    },
+    { id: "placeholder", label: "Next steps", short: "...", component: null },
+  ];
+});
+
+const completeSteps = computed(() => props.steps ?? defaultSteps.value);
 
 // Start from a clean wizard state, as MorpheusX's useVizWiz init does.
 // TODO: in edit mode, restore the visualization's saved wizard config instead.
@@ -178,7 +201,10 @@ function next() {
       </CardContent>
 
       <!-- NAVIGATION BUTTONS -->
-      <CardFooter class="sticky bottom-0 z-10 flex justify-between border-t bg-card py-4">
+      <!-- [.border-t]:pt-4 overrides CardFooter's larger top padding for bordered footers. -->
+      <CardFooter
+        class="sticky bottom-0 z-10 flex justify-between border-t bg-card py-4 [.border-t]:pt-4"
+      >
         <Button v-if="currentStep > 1" variant="ghost" @click="changeStep(-1)">
           <LucideIcons.ChevronLeft />
           Previous
