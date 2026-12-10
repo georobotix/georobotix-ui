@@ -1,0 +1,12 @@
+/* The vue package's source stylesheet brings in Tailwind, the theme tokens and the
+   token-to-Tailwind mapping, so the wizard uses the same design system. */
+@import "../../../vue/src/styles.css";
+
+/* Generate classes used by the wizard source, this sandbox and the built vue components. */
+@source "../../src";
+@source "./";
+@source "../../../vue/dist";
+
+body {
+  @apply bg-background text-foreground font-sans;
+}

@@ -8,7 +8,8 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=docs",
-    "build": "npm run build --workspaces"
+    "build": "npm run build --workspaces",
+    "dev:wizard": "npm run dev --workspace=@georobotix/visualization-wizard"
   },
   "repository": {
     "type": "git",
