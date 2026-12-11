@@ -32,8 +32,11 @@ const id = useId();
 </script>
 
 <template>
-  <div class="grid gap-1.5 w-full">
-    <Label :for="id">{{ label }}</Label>
+  <div class="grid gap-2 w-full">
+    <div class="flex items-center gap-2">
+      <Label :for="id">{{ label }}</Label>
+      <slot name="label-append" />
+    </div>
     <Select v-model="model" :aria-invalid="invalid">
       <SelectTrigger :id="id" class="w-full">
         <SelectValue :placeholder="placeholder ?? `Select ${label}`" />

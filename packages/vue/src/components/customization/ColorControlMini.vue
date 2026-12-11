@@ -17,8 +17,11 @@ const id = useId();
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
-    <Label :for="id">{{ label }}</Label>
+  <div class="grid gap-2">
+    <div class="flex items-center gap-2">
+      <Label :for="id">{{ label }}</Label>
+      <slot name="label-append" />
+    </div>
     <ColorPickerPopover :id="id" v-model="model" />
   </div>
 </template>

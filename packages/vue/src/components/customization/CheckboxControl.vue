@@ -16,8 +16,9 @@ const id = useId();
 </script>
 
 <template>
-  <div class="flex items-center gap-3">
-    <Checkbox :id="id" :v-model="model" />
-    <Label :for="id">{{ label }}</Label>
+  <div class="flex h-10 items-center gap-3">
+    <Checkbox :id="id" v-model="model" class="size-5" />
+    <Label :for="id" class="text-base font-normal text-muted-foreground">{{ label }}</Label>
+    <slot name="label-append" />
   </div>
 </template>

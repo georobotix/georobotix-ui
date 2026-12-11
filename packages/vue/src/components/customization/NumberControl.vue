@@ -53,7 +53,7 @@ const id = useId();
 </script>
 
 <template>
-  <div class="grid gap-1.5">
+  <div class="grid gap-2">
     <NumberField
       :id="id"
       v-model="model"
@@ -63,10 +63,16 @@ const id = useId();
       :format-options="formatOptions"
       :aria-invalid="invalid"
     >
-      <Label :for="id">{{ label }}</Label>
+      <div class="flex items-center gap-2">
+        <Label :for="id">{{ label }}</Label>
+        <slot name="label-append" />
+      </div>
       <NumberFieldContent>
         <NumberFieldDecrement />
-        <NumberFieldInput />
+        <!-- Same border, background and focus ring as the other inputs -->
+        <NumberFieldInput
+          class="dark:bg-input/30 shadow-xs transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        />
         <NumberFieldIncrement />
       </NumberFieldContent>
     </NumberField>

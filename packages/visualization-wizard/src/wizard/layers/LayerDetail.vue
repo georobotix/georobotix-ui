@@ -32,6 +32,7 @@ import {
 import { useDataStreamStore } from "@/stores/datastream.store";
 import { useVizWizStore } from "@/stores/vizwiz.store";
 import { useVisualizationRegistry } from "@/composables/useVisualizationRegistry";
+import LayerStyle from "./LayerStyle.vue";
 
 const props = defineProps<{
   layer: LayerConfig;
@@ -260,10 +261,7 @@ const tabTrigger =
       </TabsContent>
 
       <TabsContent value="style" class="pt-4">
-        <!-- TODO: style options (layer name, icon, color) are not designed for Option C yet. -->
-        <div class="flex min-h-40 items-center justify-center rounded-lg border-2 border-dashed text-sm text-muted-foreground">
-          Style options will appear here.
-        </div>
+        <LayerStyle v-if="option" :layer="layer" :descriptor="option" />
       </TabsContent>
     </Tabs>
   </div>

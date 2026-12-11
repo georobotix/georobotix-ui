@@ -32,9 +32,12 @@ const id = useId();
 </script>
 
 <template>
-  <div class="grid gap-1.5">
-    <Label :for="id">{{ label }}</Label>
-    <div class="flex gap-2">
+  <div class="grid gap-2">
+    <div class="flex items-center gap-2">
+      <Label :for="id">{{ label }}</Label>
+      <slot name="label-append" />
+    </div>
+    <div class="flex h-9 items-center gap-3">
       <Slider
         :id="id"
         v-model="sliderModel"
@@ -42,8 +45,9 @@ const id = useId();
         :min="min"
         :step="step"
       />
-      <span v-if="formatter">{{ formatter(model) }}</span>
-      <span v-else>{{ `${model}${units ? ` ${units}` : ''}` }}</span>
+      <span class="min-w-12 text-right text-sm text-muted-foreground tabular-nums">
+        {{ formatter ? formatter(model) : `${model}${units ? ` ${units}` : ''}` }}
+      </span>
     </div>
   </div>
 </template>

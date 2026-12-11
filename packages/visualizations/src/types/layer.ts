@@ -1,4 +1,5 @@
 import type { Component } from 'vue';
+import type { CustomizeInput } from './customize';
 
 /**
  * Define a "role" (e.g. location, bearing, etc.) for configuration: a DYNAMIC value of a layer,
@@ -25,17 +26,17 @@ export interface LayerConfigRole {
 
 /**
  * A STATIC value of a layer, set in the wizard's Style tab.
- * - overrides: config role IDs that, when used, replace this value (e.g. a dynamic line color)
+ * - inputType: the input used to set it, from `CustomizeInputMap`
+ * - inputProps: props for that input (min/max, step, options, etc.), typed by `inputType`
+ * - overrides: config role IDs that, when used, replace this value (e.g. icon overridden by getIcon)
  */
-export interface LayerCustomizeRole {
+export type LayerCustomizeRole = CustomizeInput & {
     role: string;
     label: string;
     description: string;
     default: any;   // Default value for the role
-    inputType: any; // The input component to use for it
-    // inputProps?: any;   // Props associated with input component (min/max, step, etc.)
-    overrides?: string[] // Array of config role IDs that, if selected, override this customization (e.g. icon overriden by getIcon)
-}
+    overrides?: string[];
+};
 
 /**
  * Every layer type ID, as the keys of this interface (the values are unused).

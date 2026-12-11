@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { useColorMode } from "@vueuse/core";
+import { computed, ref } from "vue";
+import { useClipboard, useColorMode, useLocalStorage } from "@vueuse/core";
 import { Badge, Button, LucideIcons } from "@georobotix/vue";
 import VisualizationWizard from "@/wizard/VisualizationWizard.vue";
+import { useVizWizStore } from "@/stores/vizwiz.store";
 import type { WizardMode } from "@/wizard/types";
 import {IOSHNode} from "@/services/osh-connection.service";
 
@@ -39,14 +40,29 @@ const lastEvent = ref("");
 function toggleWizardMode() {
   wizardMode.value = wizardMode.value === "create" ? "edit" : "create";
 }
+
+// Live view of the wizard's store, for testing. It is the same store instance the wizard uses.
+// Whether the panel is open is kept in localStorage, so it survives reloads.
+const vizwizStore = useVizWizStore();
+const showStore = useLocalStorage("vizwiz-sandbox:show-store", true);
+const storeJson = computed(() => JSON.stringify(vizwizStore.$state, null, 2));
+const { copy, copied } = useClipboard({ copiedDuring: 1500 });
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen max-w-4xl flex-col gap-6 p-8">
+  <main
+    class="mx-auto flex min-h-screen flex-col gap-6 p-8"
+    :class="showStore ? 'max-w-7xl' : 'max-w-4xl'"
+  >
     <header class="flex items-center gap-3">
       <h1 class="text-2xl font-semibold">Visualization Wizard Sandbox</h1>
       <Badge>dev</Badge>
       <div class="ml-auto flex gap-2">
+        <Button variant="outline" :aria-pressed="showStore" @click="showStore = !showStore">
+          <LucideIcons.PanelRightClose v-if="showStore" />
+          <LucideIcons.PanelRightOpen v-else />
+          {{ showStore ? "Hide" : "Show" }} Store
+        </Button>
         <Button variant="outline" @click="toggleWizardMode">
           <LucideIcons.Pencil v-if="wizardMode === 'edit'" />
           <LucideIcons.Plus v-else />
@@ -60,13 +76,40 @@ function toggleWizardMode() {
       </div>
     </header>
 
-    <VisualizationWizard
-      :key="wizardMode"
-      :mode="wizardMode"
-      :nodes="nodes"
-      @submit="lastEvent = `submit at ${new Date().toLocaleTimeString()}`"
-    />
+    <div class="grid items-start gap-6" :class="showStore ? 'lg:grid-cols-[minmax(0,1fr)_24rem]' : ''">
+      <div class="flex min-w-0 flex-col gap-6">
+        <VisualizationWizard
+          :key="wizardMode"
+          :mode="wizardMode"
+          :nodes="nodes"
+          @submit="lastEvent = `submit at ${new Date().toLocaleTimeString()}`"
+        />
 
-    <p v-if="lastEvent" class="text-sm text-muted-foreground">Last event: {{ lastEvent }}</p>
+        <p v-if="lastEvent" class="text-sm text-muted-foreground">Last event: {{ lastEvent }}</p>
+      </div>
+
+      <!-- Store panel: stays in view while the page scrolls -->
+      <aside
+        v-if="showStore"
+        class="flex max-h-[calc(100vh-4rem)] flex-col overflow-hidden rounded-xl border bg-card lg:sticky lg:top-8"
+      >
+        <div class="flex items-center gap-2 border-b px-4 py-2">
+          <span class="text-sm font-semibold">Store</span>
+          <code class="text-xs text-muted-foreground">vizwiz</code>
+          <div class="ml-auto flex gap-1">
+            <Button variant="ghost" size="sm" @click="copy(storeJson)">
+              <LucideIcons.Check v-if="copied" />
+              <LucideIcons.Copy v-else />
+              {{ copied ? "Copied" : "Copy" }}
+            </Button>
+            <Button variant="ghost" size="sm" @click="vizwizStore.reset()">
+              <LucideIcons.RotateCcw />
+              Reset
+            </Button>
+          </div>
+        </div>
+        <pre class="flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed">{{ storeJson }}</pre>
+      </aside>
+    </div>
   </main>
 </template>

@@ -30,23 +30,32 @@ const colorPicker = useTemplateRef<typeof ColorPickerRoot>('colorPicker');
 </script>
 
 <template>
+  <!-- The field uses the same look as the other inputs (h-9, border, tint, focus ring);
+       the pop-up panel keeps the picker's own look. -->
   <ColorPickerRoot
     ref="colorPicker"
-    class="p-0 rounded-none bg-transparent !shadow-none w-auto"
+    class="p-0 rounded-none bg-transparent !shadow-none w-full text-foreground!"
     :ui="{
       shared: { thumb: 'border-2 h-3 w-3' },
       slider: { track: 'h-3' },
-      input: { item: 'bg-vuelor-surface', field: 'max-w-16' },
+      input: {
+        item: 'bg-transparent! px-3 gap-2',
+        label: 'text-sm text-muted-foreground! opacity-100!',
+        field: 'h-full min-w-8! max-w-16 bg-transparent text-sm text-foreground',
+      },
     }"
     v-bind="forwarded"
   >
     <PopoverRoot>
-      <ColorPickerInputHex class="w-52 shadow bg-vuelor-input rounded-[5px]">
+      <ColorPickerInputHex
+        class="h-9 w-full gap-0! rounded-md border border-input bg-transparent dark:bg-input/30 shadow-xs transition-[color,box-shadow] hover:outline-0! focus-within:outline-0! focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+      >
         <template #before>
           <PopoverTrigger as-child>
             <ColorPickerSwatch
               type="button"
               aria-label="Toggle color picker"
+              class="size-5 shrink-0 rounded-[4px] border border-input"
               :value="colorPicker?.color.hexa.value ?? '#B63DDAFF'"
             />
           </PopoverTrigger>
