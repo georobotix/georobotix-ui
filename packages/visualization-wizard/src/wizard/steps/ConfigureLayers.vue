@@ -1,8 +1,7 @@
 <script setup lang="ts">
 // "Configure Layers" step: a layer list on the left (in draw order) and the selected
 // layer's editor on the right. Built from Figma "Option C – Layer list + detail editor".
-// UI only for now: layers live in this component and are lost when the step unmounts.
-// TODO: keep layers in the vizwiz store once the layer config model is decided.
+// Layers are kept in the vizwiz store, so they survive leaving and coming back to this step.
 import { computed, ref } from "vue";
 import {
   Button,
@@ -15,16 +14,15 @@ import {
   TooltipProvider,
 } from "@georobotix/vue";
 import { useComponentValidation } from "@/composables/useComponentValidation";
-import type { LayerDescriptor } from "@georobotix/visualizations";
+import {
+  createLayerConfig,
+  isLayerComplete,
+  type LayerConfig,
+  type LayerDescriptor,
+} from "@georobotix/visualizations";
 import { useVisualizationRegistry } from "@/composables/useVisualizationRegistry";
 import { useVizWizStore } from "@/stores/vizwiz.store";
 import LayerDetail from "../layers/LayerDetail.vue";
-import {
-  createLayerCustomize,
-  createLayerRoles,
-  isLayerComplete,
-  type WizardLayer,
-} from "../layers/layerState";
 import type { WizardStepEmits } from "../types";
 
 const emit = defineEmits<WizardStepEmits>();
@@ -35,41 +33,27 @@ const registry = useVisualizationRegistry();
 // Layer types offered in the Add Layer menu: the layers the selected visualization allows,
 // or every registered layer when none is selected (e.g. edit mode before loading).
 const layerTypeOptions = computed<LayerDescriptor[]>(() => {
-  const descriptor = registry.getVisualization(vizwizStore.visualizationType);
+  const descriptor = registry.getVisualization(vizwizStore.visualization);
   return descriptor ? registry.getAllowedLayers(descriptor) : registry.layers;
 });
 
 // A layer is complete once its type is registered and its roles are filled in.
-const isComplete = (layer: WizardLayer) => {
+const isComplete = (layer: LayerConfig) => {
   const descriptor = registry.getLayer(layer.layer);
   return !!descriptor && isLayerComplete(layer, descriptor);
 };
 
-const layers = ref<WizardLayer[]>([]);
-const selectedId = ref<string>();
+const layers = computed(() => vizwizStore.layers);
+// Coming back to this step selects the first layer.
+const selectedId = ref<string | undefined>(vizwizStore.layers[0]?.id);
 const selectedIndex = computed(() => layers.value.findIndex((l) => l.id === selectedId.value));
 
 let nextId = 0;
 const newId = () => `layer-${Date.now()}-${nextId++}`;
 
-// "Point Marker", then "Point Marker 2", ...
-function uniqueName(base: string) {
-  const names = new Set(layers.value.map((l) => l.name));
-  if (!names.has(base)) return base;
-  let n = 2;
-  while (names.has(`${base} ${n}`)) n++;
-  return `${base} ${n}`;
-}
-
 function addLayer(option: LayerDescriptor) {
-  const layer: WizardLayer = {
-    id: newId(),
-    name: uniqueName(option.label),
-    layer: option.layer,
-    roles: createLayerRoles(option),
-    customize: createLayerCustomize(option),
-  };
-  layers.value.push(layer);
+  const layer = createLayerConfig(option, { id: newId(), name: vizwizStore.uniqueLayerName(option.label) });
+  vizwizStore.addLayer(layer);
   selectedId.value = layer.id;
 }
 
@@ -82,22 +66,16 @@ function suggestLayers() {
 }
 
 function duplicateLayer() {
-  const source = layers.value[selectedIndex.value];
-  if (!source) return;
-  const copy: WizardLayer = {
-    // Plain copy: structuredClone can't clone reactive proxies.
-    ...(JSON.parse(JSON.stringify(source)) as WizardLayer),
-    id: newId(),
-    name: uniqueName(`${source.name} (copy)`),
-  };
-  layers.value.splice(selectedIndex.value + 1, 0, copy);
-  selectedId.value = copy.id;
+  if (!selectedId.value) return;
+  const copy = vizwizStore.duplicateLayer(selectedId.value, newId());
+  if (copy) selectedId.value = copy.id;
 }
 
 function deleteLayer() {
   const index = selectedIndex.value;
-  if (index < 0) return;
-  layers.value.splice(index, 1);
+  const layer = layers.value[index];
+  if (!layer) return;
+  vizwizStore.removeLayer(layer.id);
   selectedId.value = (layers.value[index] ?? layers.value[index - 1])?.id;
 }
 
@@ -106,10 +84,7 @@ const dragIndex = ref<number | null>(null);
 const dropIndex = ref<number | null>(null);
 function onDrop(index: number) {
   const from = dragIndex.value;
-  if (from !== null && from !== index) {
-    const [moved] = layers.value.splice(from, 1);
-    layers.value.splice(index, 0, moved!);
-  }
+  if (from !== null && from !== index) vizwizStore.moveLayer(from, index);
   dragIndex.value = dropIndex.value = null;
 }
 
@@ -213,7 +188,7 @@ const tonalButton =
       <LayerDetail
         v-if="selectedIndex >= 0"
         :key="selectedId"
-        v-model:layer="layers[selectedIndex]!"
+        :layer="layers[selectedIndex]!"
         @duplicate="duplicateLayer"
         @delete="deleteLayer"
       />

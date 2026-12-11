@@ -1,7 +1,12 @@
 <script setup lang="ts">
 // Detail editor for one layer in the Layers step: name, type, and its Config and Style tabs.
-// UI only for now: picks are kept on the layer object and not yet written to the store.
-import { computed, nextTick, ref, watchEffect } from "vue";
+// Edits go straight to the layer, which is the vizwiz store's own object.
+import { computed, nextTick, ref, toRef, watchEffect } from "vue";
+import {
+  createRoleBinding,
+  getPropertyFields,
+  type LayerConfig,
+} from "@georobotix/visualizations";
 import {
   Button,
   Checkbox,
@@ -27,9 +32,11 @@ import {
 import { useDataStreamStore } from "@/stores/datastream.store";
 import { useVizWizStore } from "@/stores/vizwiz.store";
 import { useVisualizationRegistry } from "@/composables/useVisualizationRegistry";
-import { getPropertyFields, type WizardLayer } from "./layerState";
 
-const layer = defineModel<WizardLayer>("layer", { required: true });
+const props = defineProps<{
+  layer: LayerConfig;
+}>();
+const layer = toRef(props, "layer");
 
 const emit = defineEmits<{
   (event: "duplicate"): void;
@@ -59,10 +66,16 @@ function endRename() {
 // Load the schema of every datastream picked for an enabled role, so its properties can be
 // listed. The store fetches each datastream's schema only once.
 watchEffect(() => {
-  for (const state of Object.values(layer.value.roles)) {
-    if (state.enabled && state.datastreamId) datastreamStore.loadSchema(state.datastreamId);
+  for (const binding of Object.values(layer.value.roles)) {
+    if (binding.datastreamId) datastreamStore.loadSchema(binding.datastreamId);
   }
 });
+
+// Turning a role on adds an empty binding; turning it off removes the binding.
+function setRoleEnabled(roleKey: string, enabled: boolean) {
+  if (enabled) layer.value.roles[roleKey] ??= createRoleBinding();
+  else delete layer.value.roles[roleKey];
+}
 
 // Picking another datastream clears the role's properties, which belonged to the old schema.
 function setDatastream(roleKey: string, datastreamId: unknown) {
@@ -85,15 +98,14 @@ function propertyPlaceholder(datastreamId?: string) {
 const hasProperties = (datastreamId?: string) =>
   !!datastreamId && datastreamStore.getSchemaFields(datastreamId).length > 0;
 
-// TODO: placeholder. Fills every enabled role with the first datastream until auto-mapping
-// is built. Properties are left for the user to pick.
+// TODO: placeholder. Fills every datastream role that is on with the first datastream until
+// auto-mapping is built. Properties are left for the user to pick.
 function autoMap() {
-  const first = vizwizStore.datastreams[0];
+  const first = vizwizStore.datastreamIds[0];
   if (!first || !option.value) return;
   for (const role of option.value.config) {
-    const state = layer.value.roles[role.role];
-    if (!state?.enabled) continue;
-    state.datastreamId ??= first.id;
+    const binding = layer.value.roles[role.role];
+    if (binding && role.type === "ds") binding.datastreamId ??= first;
   }
 }
 
@@ -168,9 +180,9 @@ const tabTrigger =
               <Checkbox
                 :id="roleId(role.role, 'enabled')"
                 class="size-5"
-                :model-value="layer.roles[role.role]!.enabled"
+                :model-value="!!layer.roles[role.role]"
                 :disabled="role.required"
-                @update:model-value="layer.roles[role.role]!.enabled = $event === true"
+                @update:model-value="setRoleEnabled(role.role, $event === true)"
               />
               <Label :for="roleId(role.role, 'enabled')" class="text-base font-normal text-muted-foreground">
                 {{ role.label }}
@@ -185,7 +197,7 @@ const tabTrigger =
               </Tooltip>
             </div>
 
-            <div v-if="layer.roles[role.role]!.enabled" class="flex flex-col gap-4 pt-2 pb-2">
+            <div v-if="layer.roles[role.role]" class="flex flex-col gap-4 pt-2 pb-2">
               <div v-if="role.splitCoordinates" class="flex items-center gap-3 pl-3">
                 <Switch
                   :id="roleId(role.role, 'split')"
@@ -206,7 +218,7 @@ const tabTrigger =
                     <SelectValue placeholder="Select datastream" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem v-for="ds in vizwizStore.datastreams" :key="ds.id" :value="ds.id">
+                    <SelectItem v-for="ds in vizwizStore.selectedDatastreams" :key="ds.id" :value="ds.id">
                       {{ ds.name }}
                     </SelectItem>
                   </SelectContent>

@@ -5,6 +5,13 @@ export type * from './types';
 
 export { oshCatalog } from './catalog';
 export { createVisualizationRegistry, type VisualizationRegistry } from './registry/createVisualizationRegistry';
+export {
+    createLayerConfig,
+    createRoleBinding,
+    createViewConfig,
+    getPropertyFields,
+    isLayerComplete,
+} from './config/config';
 
 // Layers
 export * from './layers/common';
@@ -18,6 +25,6 @@ export * from './views/map.view';
 export * from './views/video.view';
 
 // Visualizations
-export * from './visualizations/chart.viz';
+export * from './visualizations/chart/chart.viz';
 export * from './visualizations/map.viz';
 export * from './visualizations/video.viz';

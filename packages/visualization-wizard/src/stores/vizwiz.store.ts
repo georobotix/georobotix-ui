@@ -1,153 +1,157 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
-import type { OSHDatastream } from '../services/osh-connection.service';
-
-// Ported from MorpheusX's vizwiz.store.ts.
-
-// TODO: replace with the VisualizationCustomizationOptions type once visualizations are ported.
-export type VisualizationCustomizationOptions = Record<string, any>;
-
-export interface WizardConfig {
-  id: string;
-  visualizationType: string;
-  systems: string[];
-  datastreamIds: string[];
-  controlstreamIds: string[];
-  dsConfig: Record<string, Record<string, any>>;
-  csConfig: Record<string, Record<string, any>>;
-  visualizationCustomizationOptions: VisualizationCustomizationOptions;
-}
+import { computed, ref } from 'vue';
+import {
+  createViewConfig,
+  type LayerConfig,
+  type ViewConfig,
+  type VisualizationDescriptor,
+} from '@georobotix/visualizations';
+import { useDataStreamStore } from './datastream.store';
 
 export const useVizWizStore = defineStore('vizwiz', () => {
-  const id = ref<string>('');
-  const visualizationType = ref<string>('');
-  const systems = ref<string[]>([]); // System IDs
-  const datastreams = ref<OSHDatastream[]>([]); // OSH Datastream objects
-  const controlstreams = ref<any[]>([]); // OSH Controlstream objects
+  const datastreamStore = useDataStreamStore();
 
-  // Datastream-scoped configs and customization
-  const dsConfig = ref<Record<string, Record<string, any>>>({});
-  const csConfig = ref<Record<string, Record<string, any>>>({});
+  const id = ref('');
+  const name = ref('');
 
-  const visualizationCustomizationOptions = ref<VisualizationCustomizationOptions>({});
+  /* STEP 1: SELECT TYPE */
+  const visualization = ref(''); // Visualization type ID
 
-  const setId = (val: string): void => {
+  /* STEP 2: SELECT DATA */
+  const systemIds = ref<string[]>([]);
+  const datastreamIds = ref<string[]>([]);
+  const controlstreamIds = ref<string[]>([]);
+
+  /** The selected datastreams, from the datastream store. */
+  const selectedDatastreams = computed(() => datastreamStore.getDataStreamsById(datastreamIds.value));
+
+  /* STEP 3: CONFIGURE LAYERS */
+  const layers = ref<LayerConfig[]>([]); // In draw order
+
+  /* STEP 4: CONFIGURE VIEW(S) */
+  const views = ref<ViewConfig[]>([]); // One per view of the visualization, in its order
+
+  const setId = (val: string) => {
     id.value = val;
   };
 
-  const setType = (type: string): void => {
-    visualizationType.value = type;
+  const setName = (val: string) => {
+    name.value = val;
   };
 
-  const setSystems = (val: string[]): void => {
-    systems.value = val;
+  /** Sets the type and starts over from step 2, with one view config per view of the type. */
+  const setVisualization = (descriptor: VisualizationDescriptor | undefined) => {
+    visualization.value = descriptor?.id ?? '';
+    name.value = descriptor?.label ?? '';
+    systemIds.value = [];
+    datastreamIds.value = [];
+    controlstreamIds.value = [];
+    layers.value = [];
+    views.value = descriptor?.views.map(createViewConfig) ?? [];
   };
 
-  const setDatastreams = (val: OSHDatastream[]): void => {
-    datastreams.value = val;
+  const setSystems = (ids: string[]) => {
+    systemIds.value = ids;
   };
 
-  const setControlstreams = (val: any[]): void => {
-    controlstreams.value = val;
-  };
-
-  const updateDsConfig = (role: string, patch: Partial<Record<string, any>>) => {
-    if (!dsConfig.value[role]) {
-      dsConfig.value[role] = {};
+  /** Sets the datastreams. Layer roles bound to a deselected one lose their datastream and properties. */
+  const setDatastreams = (ids: string[]) => {
+    datastreamIds.value = ids;
+    for (const layer of layers.value) {
+      for (const binding of Object.values(layer.roles)) {
+        if (binding.datastreamId && !ids.includes(binding.datastreamId)) {
+          binding.datastreamId = undefined;
+          binding.properties = {};
+        }
+      }
     }
-    dsConfig.value[role] = {
-      ...dsConfig.value[role],
-      ...patch,
-    };
   };
 
-  const updateCsConfig = (role: string, patch: Partial<Record<string, any>>) => {
-    if (!csConfig.value[role]) {
-      csConfig.value[role] = {};
+  /** Sets the control streams. Layer roles bound to a deselected one lose their control stream. */
+  const setControlstreams = (ids: string[]) => {
+    controlstreamIds.value = ids;
+    for (const layer of layers.value) {
+      for (const binding of Object.values(layer.roles)) {
+        if (binding.controlstreamId && !ids.includes(binding.controlstreamId)) {
+          binding.controlstreamId = undefined;
+          binding.properties = {};
+        }
+      }
     }
-    csConfig.value[role] = {
-      ...csConfig.value[role],
-      ...patch,
+  };
+
+  /** A layer name not used yet: "Curve", then "Curve 2", ... */
+  const uniqueLayerName = (base: string) => {
+    const names = new Set(layers.value.map((layer) => layer.name));
+    if (!names.has(base)) return base;
+    let n = 2;
+    while (names.has(`${base} ${n}`)) n++;
+    return `${base} ${n}`;
+  };
+
+  /** Adds a layer at the end, or at `index`. */
+  const addLayer = (layer: LayerConfig, index = layers.value.length) => {
+    layers.value.splice(index, 0, layer);
+  };
+
+  const removeLayer = (layerId: string) => {
+    layers.value = layers.value.filter((layer) => layer.id !== layerId);
+  };
+
+  /** Moves a layer to another position in the draw order. */
+  const moveLayer = (from: number, to: number) => {
+    const [moved] = layers.value.splice(from, 1);
+    if (moved) layers.value.splice(to, 0, moved);
+  };
+
+  /** Adds a copy of a layer right after it, under `newId`. Returns the copy. */
+  const duplicateLayer = (layerId: string, newId: string): LayerConfig | undefined => {
+    const index = layers.value.findIndex((layer) => layer.id === layerId);
+    const source = layers.value[index];
+    if (!source) return undefined;
+    const copy: LayerConfig = {
+      // Plain copy: structuredClone can't clone reactive proxies.
+      ...(JSON.parse(JSON.stringify(source)) as LayerConfig),
+      id: newId,
+      name: uniqueLayerName(`${source.name} (copy)`),
     };
+    addLayer(copy, index + 1);
+    return copy;
   };
 
-  const setVisualizationCustomizationOptions = (options: VisualizationCustomizationOptions) => {
-    visualizationCustomizationOptions.value = options;
+  /** Merges values into a view's customize. */
+  const updateView = (viewId: string, customize: Record<string, unknown>) => {
+    const view = views.value.find((entry) => entry.view === viewId);
+    if (view) view.customize = { ...view.customize, ...customize };
   };
 
-  const updateVisualizationCustomizationOptions = (patch: Partial<VisualizationCustomizationOptions>) => {
-    visualizationCustomizationOptions.value = {
-      ...visualizationCustomizationOptions.value,
-      ...patch,
-    };
-  };
-
-  const resetDsConfig = () => {
-    dsConfig.value = {};
-  };
-
-  const resetCsConfig = () => {
-    csConfig.value = {};
-  };
-
-  // Clear viz wiz EXCLUDING ID
-  const clear = () => {
-    visualizationType.value = '';
-    systems.value = [];
-    datastreams.value = [];
-    controlstreams.value = [];
-    dsConfig.value = {};
-    csConfig.value = {};
-    visualizationCustomizationOptions.value = {};
-  };
-
-  // RESET STORE STATE
   const reset = () => {
     id.value = '';
-    clear();
-  };
-
-  // RETURN STORE STATE -> For saving in visualization
-  const getWizardConfig = (): WizardConfig => {
-    return {
-      id: id.value,
-      visualizationType: visualizationType.value,
-      systems: systems.value,
-      datastreamIds: getStreamIds(datastreams.value),
-      controlstreamIds: getStreamIds(controlstreams.value),
-      dsConfig: dsConfig.value,
-      csConfig: csConfig.value,
-      visualizationCustomizationOptions: visualizationCustomizationOptions.value,
-    };
+    setVisualization(undefined);
   };
 
   return {
     id,
-    visualizationType,
-    systems,
-    datastreams,
-    controlstreams,
-    dsConfig,
-    csConfig,
-    visualizationCustomizationOptions,
+    name,
+    visualization,
+    systemIds,
+    datastreamIds,
+    controlstreamIds,
+    selectedDatastreams,
+    layers,
+    views,
     setId,
-    setType,
+    setName,
+    setVisualization,
     setSystems,
     setDatastreams,
     setControlstreams,
-    updateDsConfig,
-    updateCsConfig,
-    setVisualizationCustomizationOptions,
-    updateVisualizationCustomizationOptions,
-    clear,
+    uniqueLayerName,
+    addLayer,
+    removeLayer,
+    moveLayer,
+    duplicateLayer,
+    updateView,
     reset,
-    resetDsConfig,
-    resetCsConfig,
-    getWizardConfig,
   };
 });
-
-export function getStreamIds(streams: { id: string }[] | null): string[] {
-  if (!streams) return [];
-  return streams.map((stream) => stream.id);
-}

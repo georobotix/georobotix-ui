@@ -1,6 +1,6 @@
 import { ChartLineIcon } from '@lucide/vue';
-import type { VisualizationDescriptor } from '../types';
-import { ChartViewDescriptor } from '../views/chart.view';
+import type { VisualizationDescriptor } from '../../types';
+import { ChartViewDescriptor } from '../../views/chart.view';
 
 export const ChartVisualizationDescriptor: VisualizationDescriptor = {
     id: 'chart',

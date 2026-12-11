@@ -47,7 +47,7 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
 
   /* STEP BUILDING */
   // Descriptor of the type chosen in the Type step, if any
-  const selectedDescriptor = computed(() => options.registry.getVisualization(vizwizStore.visualizationType));
+  const selectedDescriptor = computed(() => options.registry.getVisualization(vizwizStore.visualization));
 
   const completeSteps = computed<WizardStep[]>(() => {
     const descriptor = selectedDescriptor.value;

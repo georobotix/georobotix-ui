@@ -5,7 +5,7 @@ import { VideoLayerDescriptor } from './layers/video.layer';
 import { ChartViewDescriptor } from './views/chart.view';
 import { MapViewDescriptor } from './views/map.view';
 import { VideoViewDescriptor } from './views/video.view';
-import { ChartVisualizationDescriptor } from './visualizations/chart.viz';
+import { ChartVisualizationDescriptor } from './visualizations/chart/chart.viz';
 import { MapVisualizationDescriptor } from './visualizations/map.viz';
 import { VideoVisualizationDescriptor } from './visualizations/video.viz';
 

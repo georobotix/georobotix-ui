@@ -20,13 +20,10 @@ const emit = defineEmits<WizardStepEmits>();
 const vizwizStore = useVizWizStore();
 const registry = useVisualizationRegistry();
 
-// Selecting a new type clears the store (keeping the visualization id) before storing the type.
+// Selecting a new type starts the visualization over from the Data step.
 const selectedType = computed({
-  get: () => vizwizStore.visualizationType,
-  set: (val: string) => {
-    vizwizStore.clear();
-    vizwizStore.setType(val);
-  },
+  get: () => vizwizStore.visualization,
+  set: (val: string) => vizwizStore.setVisualization(registry.getVisualization(val)),
 });
 
 // Sort visualization types by label
@@ -46,7 +43,7 @@ const filteredTypes = computed(() => {
 // If the selected type is filtered out, clear the selection
 watch(selectedFilters, () => {
   if (selectedType.value && !filteredTypes.value.some((item) => item.id === selectedType.value)) {
-    vizwizStore.setType("");
+    vizwizStore.setVisualization(undefined);
   }
 });
 

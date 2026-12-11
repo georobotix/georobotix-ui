@@ -44,39 +44,34 @@ const listSystems = computed(() => systemStore.systems);
 // The system picker works with system objects; the store keeps their IDs.
 const selectedSystems = computed<OSHSystem[]>({
   get: () =>
-    vizwizStore.systems
+    vizwizStore.systemIds
       .map((id) => systemStore.getSystemById(id))
       .filter((system): system is OSHSystem => !!system),
   set: (systems) => vizwizStore.setSystems(systems.map((system) => system.id)),
 });
+// The datastream picker works with datastream objects; the store keeps their IDs.
+// Deselecting a datastream clears only the layer roles that were bound to it.
 const selectedDatastreams = computed<OSHDatastream[]>({
-  get: () => vizwizStore.datastreams,
-  set: (val) => vizwizStore.setDatastreams(val),
+  get: () => vizwizStore.selectedDatastreams,
+  set: (datastreams) => vizwizStore.setDatastreams(datastreams.map((ds) => ds.id)),
 });
 
 // Filter list of datastreams to include ONLY those from selected systems
 const listDatastreams = computed(() => {
-  if (!vizwizStore.systems.length) return [];
-  return datastreamStore.getDataStreamsBySystemId(vizwizStore.systems);
+  if (!vizwizStore.systemIds.length) return [];
+  return datastreamStore.getDataStreamsBySystemId(vizwizStore.systemIds);
 });
 
-// Clear DATASTREAMS when systems are changed
-watch(
-  () => vizwizStore.systems,
-  () => {
-    selectedDatastreams.value = [];
-  },
-);
-
-// Clear DS CONFIG/CUSTOMIZE when datastreams are deselected
-watch(selectedDatastreams, (newVal, oldVal) => {
-  if (newVal.length < oldVal.length) {
-    vizwizStore.resetDsConfig();
+// Changing systems drops the selected datastreams that no longer belong to a selected system.
+watch(listDatastreams, (available) => {
+  const availableIds = new Set(available.map((ds) => ds.id));
+  if (vizwizStore.datastreamIds.some((id) => !availableIds.has(id))) {
+    vizwizStore.setDatastreams(vizwizStore.datastreamIds.filter((id) => availableIds.has(id)));
   }
 });
 
 // Validation: Must have at least 1 system, and 1 datastream IF required
-const hasSystem = computed(() => vizwizStore.systems.length > 0);
+const hasSystem = computed(() => vizwizStore.systemIds.length > 0);
 const hasDatastream = computed(() =>
   props.requireDs ? selectedDatastreams.value.length > 0 : true,
 );
