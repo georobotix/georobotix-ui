@@ -1,5 +1,3 @@
-// Loads the wizard's OSH nodes into the stores. Ported from MorpheusX's
-// loadNodesFromClientServers (vizwiz/services/server.service.ts).
 import { useNodeStore } from '@/stores/node.store';
 import { useOSHConnectStore } from '@/stores/oshconnect.store';
 import { OSHNode, type IOSHNode, type Result } from '@/services/osh-connection.service';

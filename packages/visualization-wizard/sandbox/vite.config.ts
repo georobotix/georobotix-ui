@@ -10,8 +10,14 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [vue(), tailwindcss()],
   resolve: {
-    alias: {
-      "@": path.resolve(import.meta.dirname, "../src"),
-    },
+    alias: [
+      { find: "@", replacement: path.resolve(import.meta.dirname, "../src") },
+      // Load @georobotix/visualizations from its source so descriptor edits hot-reload without a build.
+      // Type-checking still reads its built dist, so rebuild it after changing its types.
+      {
+        find: /^@georobotix\/visualizations$/,
+        replacement: path.resolve(import.meta.dirname, "../../visualizations/src/index.ts"),
+      },
+    ],
   },
 });

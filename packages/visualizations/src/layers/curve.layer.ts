@@ -1,6 +1,7 @@
-import type { LayerDescriptor, VisualizationConfigRole, VisualizationCustomizeRole } from "@/types/registry";
+import { ChartLineIcon } from '@lucide/vue';
+import type { LayerDescriptor, LayerConfigRole, LayerCustomizeRole } from "../types";
 
-export const CurveLayerConfig: VisualizationConfigRole[] = [
+export const CurveLayerConfig: LayerConfigRole[] = [
     {
         role: 'xAxis',
         label: 'X Axis',
@@ -17,7 +18,7 @@ export const CurveLayerConfig: VisualizationConfigRole[] = [
     },
 ];
 
-export const CurveLayerCustomize: VisualizationCustomizeRole[] = [
+export const CurveLayerCustomize: LayerCustomizeRole[] = [
     {
         role: 'lineColor',
         label: 'Line Color',
@@ -70,6 +71,9 @@ export const CurveLayerCustomize: VisualizationCustomizeRole[] = [
 
 export const CurveLayerDescriptor: LayerDescriptor = {
     layer: 'CurveLayer',
+    label: 'Curve',
+    description: 'Plot values as a line on a chart.',
+    icon: ChartLineIcon,
     config: CurveLayerConfig,
     customize: CurveLayerCustomize,
 };

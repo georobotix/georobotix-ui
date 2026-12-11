@@ -1,7 +1,5 @@
 // State of a layer the user builds in the Layers step, and the helpers that create and check it.
-import type { VisualizationLayer } from '@/types/layers';
-import type { LayerDescriptor, VisualizationConfigRole } from '@/types/registry';
-import { getLayerTypeOption } from '@/registry/LayerRegistry';
+import type { LayerDescriptor, LayerConfigRole, VisualizationLayer } from '@georobotix/visualizations';
 
 /** What the user has picked for one role of a layer. */
 export interface LayerRoleState {
@@ -24,7 +22,7 @@ export interface WizardLayer {
 }
 
 /** The property pickers a role shows. */
-export function getPropertyFields(role: VisualizationConfigRole, state: LayerRoleState) {
+export function getPropertyFields(role: LayerConfigRole, state: LayerRoleState) {
   if (role.splitCoordinates && state.splitCoordinates) {
     return [
       { key: 'lat', label: 'Latitude', optional: false },
@@ -35,11 +33,9 @@ export function getPropertyFields(role: VisualizationConfigRole, state: LayerRol
   return [{ key: 'value', label: 'Property', optional: false }];
 }
 
-/** A layer is complete when every enabled role has a datastream and its properties. */
-export function isLayerComplete(layer: WizardLayer): boolean {
-  const option = getLayerTypeOption(layer.layer);
-  if (!option) return false;
-  return option.config.every((role) => {
+/** A layer is complete when every enabled role of its descriptor has a datastream and its properties. */
+export function isLayerComplete(layer: WizardLayer, descriptor: LayerDescriptor): boolean {
+  return descriptor.config.every((role) => {
     const state = layer.roles[role.role];
     if (!state?.enabled) return !role.required;
     if (!state.datastreamId) return false;

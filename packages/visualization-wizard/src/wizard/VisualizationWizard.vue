@@ -1,7 +1,4 @@
 <script setup lang="ts">
-// Visualization wizard, modeled on MorpheusX's VizWizForm.vue.
-// Create mode: Type -> Data -> Layers -> View; edit mode skips Type.
-// Loading, steps and navigation live in useVisualizationWizard (MorpheusX's useVizWiz).
 import { onMounted } from "vue";
 import {
   Alert,
@@ -23,23 +20,24 @@ import {
   StepperTitle,
   StepperTrigger,
 } from "@georobotix/vue";
+import {
+  createVisualizationRegistry,
+  oshCatalog,
+  type VisualizationRegistry,
+} from "@georobotix/visualizations";
 import { useVisualizationWizard } from "@/composables/useVisualizationWizard";
 import type { IOSHNode } from "@/services/osh-connection.service";
-import type { WizardMode, WizardStep } from "./types";
+import type { WizardMode } from "./types";
 
 const props = withDefaults(
   defineProps<{
-    /** Nodes to load systems and datastreams from when the wizard opens. */
-    nodes: IOSHNode[];
-    mode?: WizardMode;
-    /** Name of the visualization being edited, shown as a banner in edit mode. */
-    vizName?: string;
-    /** Steps to show. Defaults to Type (create mode only), Data, Layers and View. */
-    steps?: WizardStep[];
-    /** Shows the spinner, e.g. while the host loads something of its own. */
+    nodes: IOSHNode[];  // Nodes to load systems and datastreams from
+    mode?: WizardMode;  // Create or Edit mode
     loading?: boolean;
+    // Layers, views and visualizations to offer. Defaults to the public catalog. Read once on setup.
+    registry?: VisualizationRegistry;
   }>(),
-  { mode: "create", loading: false },
+  { mode: "create", loading: false, registry: () => createVisualizationRegistry(oshCatalog) },
 );
 
 const emit = defineEmits<{
@@ -60,7 +58,7 @@ const {
 } = useVisualizationWizard({
   mode: () => props.mode,
   nodes: () => props.nodes,
-  steps: () => props.steps,
+  registry: props.registry,
 });
 
 onMounted(init);
@@ -85,10 +83,10 @@ function next() {
 
       <CardContent class="flex flex-col gap-6 px-0 pt-4">
         <Alert
-          v-if="mode === 'edit' && vizName"
+          v-if="mode === 'edit'"
           class="rounded-none border-0 bg-primary text-primary-foreground"
         >
-          <AlertTitle class="text-center">{{ vizName }}</AlertTitle>
+          <AlertTitle class="text-center"> Insert viz name </AlertTitle>
         </Alert>
 
         <Alert v-if="failedNodes.length" variant="destructive" class="mx-6 w-auto">

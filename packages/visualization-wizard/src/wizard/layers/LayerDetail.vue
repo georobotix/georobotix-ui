@@ -26,7 +26,7 @@ import {
 } from "@georobotix/vue";
 import { useDataStreamStore } from "@/stores/datastream.store";
 import { useVizWizStore } from "@/stores/vizwiz.store";
-import { getLayerTypeOption } from "@/registry/LayerRegistry";
+import { useVisualizationRegistry } from "@/composables/useVisualizationRegistry";
 import { getPropertyFields, type WizardLayer } from "./layerState";
 
 const layer = defineModel<WizardLayer>("layer", { required: true });
@@ -39,7 +39,8 @@ const emit = defineEmits<{
 const vizwizStore = useVizWizStore();
 const datastreamStore = useDataStreamStore();
 
-const option = computed(() => getLayerTypeOption(layer.value.layer));
+const registry = useVisualizationRegistry();
+const option = computed(() => registry.getLayer(layer.value.layer));
 const tab = ref("config");
 
 // Renaming: the pencil swaps the name for an input until Enter or blur.

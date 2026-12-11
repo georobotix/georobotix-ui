@@ -1,9 +1,7 @@
-// Flow controller for the visualization wizard: loading, steps and navigation.
-// Ported from MorpheusX's useVizWiz (vizwiz/composables/useVizWiz.ts). Call it once, from
-// VisualizationWizard.vue: its state is per call. Step components use the stores directly.
 import { computed, markRaw, ref, watch } from 'vue';
 import { randomUUID } from 'osh-js/source/core/utils/Utils';
-import { VisualizationRegistry } from '@/registry/VisualizationRegistry';
+import type { VisualizationRegistry } from '@georobotix/visualizations';
+import { provideVisualizationRegistry } from '@/composables/useVisualizationRegistry';
 import { useVizWizStore } from '@/stores/vizwiz.store';
 import { loadNodes, type LoadNodesResult } from '@/services/node.service';
 import type { IOSHNode } from '@/services/osh-connection.service';
@@ -14,10 +12,8 @@ import type { WizardMode, WizardStep } from '@/wizard/types';
 
 export interface UseVisualizationWizardOptions {
   mode: () => WizardMode;
-  /** Nodes to load systems and datastreams from. */
-  nodes: () => IOSHNode[];
-  /** Steps to show instead of the default ones. */
-  steps?: () => WizardStep[] | undefined;
+  nodes: () => IOSHNode[];  // Nodes to load systems and datastreams from
+  registry: VisualizationRegistry;  // Layers, views and visualizations to offer. Not reactive.
 }
 
 const selectTypeComponent = markRaw(SelectType);
@@ -26,13 +22,12 @@ const configureLayersComponent = markRaw(ConfigureLayers);
 
 export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
   const vizwizStore = useVizWizStore();
+  provideVisualizationRegistry(options.registry);
 
   /* LOADING */
   const isLoading = ref(true);
-  /** Nodes that could not be loaded in the last init. */
-  const failedNodes = ref<LoadNodesResult['failed']>([]);
+  const failedNodes = ref<LoadNodesResult['failed']>([]); // Nodes that failed to load in last init
 
-  /** Starts from a clean wizard state and loads the nodes' systems and datastreams. */
   async function init() {
     isLoading.value = true;
     vizwizStore.reset();
@@ -52,9 +47,9 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
 
   /* STEP BUILDING */
   // Descriptor of the type chosen in the Type step, if any
-  const selectedDescriptor = computed(() => VisualizationRegistry[vizwizStore.visualizationType]);
+  const selectedDescriptor = computed(() => options.registry.getVisualization(vizwizStore.visualizationType));
 
-  const defaultSteps = computed<WizardStep[]>(() => {
+  const completeSteps = computed<WizardStep[]>(() => {
     const descriptor = selectedDescriptor.value;
     return [
       ...(options.mode() === 'create'
@@ -69,7 +64,7 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
         : []),
       {
         id: 'select-data',
-        label: `Select System & Datasource${descriptor ? ` - ${descriptor.label}` : ''}`,
+        label: `Select Systems & Datasources${descriptor ? ` - ${descriptor.label}` : ''}`,
         short: 'Data',
         component: selectDataComponent,
         // Undefined values fall back to SelectData's defaults.
@@ -81,19 +76,15 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
     ];
   });
 
-  const completeSteps = computed(() => options.steps?.() ?? defaultSteps.value);
-
   /* NAVIGATION */
-  /** 1-based, matching the stepper's model value. */
   const currentStep = ref(1);
-  /** Validity reported by each step component, by step index. */
   const componentValid = ref<boolean[]>([]);
 
   const isLastStep = computed(() => currentStep.value === completeSteps.value.length);
   const activeStep = computed(() => completeSteps.value[currentStep.value - 1]);
   const canAdvance = computed(() => {
     const step = activeStep.value;
-    // A step with no component has nothing to validate.
+    // A step with no component has nothing to validate
     return !step?.component || componentValid.value[currentStep.value - 1] === true;
   });
 

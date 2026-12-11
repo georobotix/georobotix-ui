@@ -15,15 +15,10 @@ import {
   TooltipProvider,
 } from "@georobotix/vue";
 import { useComponentValidation } from "@/composables/useComponentValidation";
-import { VisualizationRegistry } from "@/registry/VisualizationRegistry";
+import type { LayerDescriptor } from "@georobotix/visualizations";
+import { useVisualizationRegistry } from "@/composables/useVisualizationRegistry";
 import { useVizWizStore } from "@/stores/vizwiz.store";
 import LayerDetail from "../layers/LayerDetail.vue";
-import {
-  getLayerTypeOption,
-  LayerTypeOptions,
-  toLayerTypeOption,
-  type LayerTypeOption,
-} from "@/registry/LayerRegistry";
 import {
   createLayerCustomize,
   createLayerRoles,
@@ -35,14 +30,20 @@ import type { WizardStepEmits } from "../types";
 const emit = defineEmits<WizardStepEmits>();
 
 const vizwizStore = useVizWizStore();
+const registry = useVisualizationRegistry();
 
-// Layer types offered in the Add Layer menu: the selected visualization type's layers,
-// or every known type when none is selected (e.g. edit mode before loading).
-const layerTypeOptions = computed<LayerTypeOption[]>(() => {
-  const descriptor = VisualizationRegistry[vizwizStore.visualizationType];
-  if (!descriptor) return LayerTypeOptions;
-  return descriptor.layers.length ? descriptor.layers.map(toLayerTypeOption) : LayerTypeOptions;
+// Layer types offered in the Add Layer menu: the layers the selected visualization allows,
+// or every registered layer when none is selected (e.g. edit mode before loading).
+const layerTypeOptions = computed<LayerDescriptor[]>(() => {
+  const descriptor = registry.getVisualization(vizwizStore.visualizationType);
+  return descriptor ? registry.getAllowedLayers(descriptor) : registry.layers;
 });
+
+// A layer is complete once its type is registered and its roles are filled in.
+const isComplete = (layer: WizardLayer) => {
+  const descriptor = registry.getLayer(layer.layer);
+  return !!descriptor && isLayerComplete(layer, descriptor);
+};
 
 const layers = ref<WizardLayer[]>([]);
 const selectedId = ref<string>();
@@ -60,7 +61,7 @@ function uniqueName(base: string) {
   return `${base} ${n}`;
 }
 
-function addLayer(option: LayerTypeOption) {
+function addLayer(option: LayerDescriptor) {
   const layer: WizardLayer = {
     id: newId(),
     name: uniqueName(option.label),
@@ -113,7 +114,7 @@ function onDrop(index: number) {
 }
 
 // Validation: at least one layer, and every layer has its required data picked.
-const isValid = computed(() => layers.value.length > 0 && layers.value.every(isLayerComplete));
+const isValid = computed(() => layers.value.length > 0 && layers.value.every(isComplete));
 useComponentValidation(isValid, emit);
 
 const tonalButton =
@@ -158,17 +159,17 @@ const tonalButton =
             >
               <LucideIcons.GripVertical class="size-5 shrink-0 cursor-grab text-muted-foreground/60" />
               <component
-                :is="getLayerTypeOption(layer.layer)?.icon"
+                :is="registry.getLayer(layer.layer)?.icon"
                 :class="['size-5 shrink-0', layer.id === selectedId ? 'text-primary' : 'text-foreground']"
               />
               <span class="flex min-w-0 flex-1 flex-col">
                 <span class="truncate text-sm">{{ layer.name }}</span>
                 <span class="truncate text-xs text-muted-foreground">
-                  {{ getLayerTypeOption(layer.layer)?.label }}
+                  {{ registry.getLayer(layer.layer)?.label }}
                 </span>
               </span>
               <LucideIcons.CircleAlert
-                v-if="!isLayerComplete(layer)"
+                v-if="!isComplete(layer)"
                 class="size-5 shrink-0 text-destructive"
                 aria-label="Needs data"
               />
