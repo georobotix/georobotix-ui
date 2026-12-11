@@ -26,19 +26,12 @@ export function mineDatasourceObsPropsFromDS(dsId: string): {
   return { ds, observedProps };
 }
 
+/**
+ * Fetches a datastream's schema in swe+json, whose `recordSchema` lists every field of the
+ * record, including its time. Resolves to null when the schema can't be fetched.
+ */
 export async function fetchDsSchema(datastream: any): Promise<any> {
-  let checkedFormat = datastream.properties.formats.filter(
-    (format: any) =>
-      format.includes('application/swe+json') ||
-      format.includes('application/swe+binary') ||
-      format.includes('application/om+json')
-  );
-
-  if (!checkedFormat) {
-    checkedFormat = ['application/om+json']; // Fallback to om+json which should be available always
-  }
-
-  let filter = new DataStreamFilter({ obsFormat: checkedFormat[0] });
+  const filter = new DataStreamFilter({ obsFormat: 'application/swe+json' });
   return datastream
     .getSchema(filter)
     .then((schemaRes: any) => {

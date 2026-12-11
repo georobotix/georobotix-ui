@@ -1,15 +1,11 @@
 <script setup lang="ts">
 // Visualization wizard, modeled on MorpheusX's VizWizForm.vue.
-// Create mode: Type -> Data -> ...; edit mode starts on Data. Steps after Data are
-// placeholders until they are ported.
-import { computed, markRaw, onMounted, ref, watch } from "vue";
-import { randomUUID } from "osh-js/source/core/utils/Utils";
-import { VisualizationRegistry } from "@/registry/VisualizationRegistry";
-import { useVizWizStore } from "@/stores/vizwiz.store";
-import SelectData from "./steps/SelectData.vue";
-import SelectType from "./steps/SelectType.vue";
+// Create mode: Type -> Data -> Layers -> View; edit mode skips Type.
+// Loading, steps and navigation live in useVisualizationWizard (MorpheusX's useVizWiz).
+import { onMounted } from "vue";
 import {
   Alert,
+  AlertDescription,
   AlertTitle,
   Button,
   Card,
@@ -27,15 +23,20 @@ import {
   StepperTitle,
   StepperTrigger,
 } from "@georobotix/vue";
+import { useVisualizationWizard } from "@/composables/useVisualizationWizard";
+import type { IOSHNode } from "@/services/osh-connection.service";
 import type { WizardMode, WizardStep } from "./types";
 
 const props = withDefaults(
   defineProps<{
+    /** Nodes to load systems and datastreams from when the wizard opens. */
+    nodes: IOSHNode[];
     mode?: WizardMode;
     /** Name of the visualization being edited, shown as a banner in edit mode. */
     vizName?: string;
-    /** Steps to show. Defaults to Type (create mode only), Data and a placeholder. */
+    /** Steps to show. Defaults to Type (create mode only), Data, Layers and View. */
     steps?: WizardStep[];
+    /** Shows the spinner, e.g. while the host loads something of its own. */
     loading?: boolean;
   }>(),
   { mode: "create", loading: false },
@@ -45,85 +46,33 @@ const emit = defineEmits<{
   (e: "submit"): void;
 }>();
 
-const vizwizStore = useVizWizStore();
-
-const selectTypeComponent = markRaw(SelectType);
-const selectDataComponent = markRaw(SelectData);
-
-// Descriptor of the type chosen in the Type step, if any
-const selectedDescriptor = computed(() => VisualizationRegistry[vizwizStore.visualizationType]);
-
-const defaultSteps = computed<WizardStep[]>(() => {
-  const descriptor = selectedDescriptor.value;
-  return [
-    ...(props.mode === "create"
-      ? [
-          {
-            id: "select-type",
-            label: "Select Visualization Type",
-            short: "Type",
-            component: selectTypeComponent,
-          },
-        ]
-      : []),
-    {
-      id: "select-data",
-      label: `Select System & Datasource${descriptor ? ` - ${descriptor.label}` : ""}`,
-      short: "Data",
-      component: selectDataComponent,
-      // Undefined values fall back to SelectData's defaults.
-      props: { supportsCs: descriptor?.supportsCs, requireCs: descriptor?.requireCs },
-    },
-    { id: "placeholder", label: "Next steps", short: "...", component: null },
-  ];
+const {
+  isLoading,
+  failedNodes,
+  init,
+  completeSteps,
+  currentStep,
+  componentValid,
+  isLastStep,
+  canAdvance,
+  changeStep,
+  next: goNext,
+} = useVisualizationWizard({
+  mode: () => props.mode,
+  nodes: () => props.nodes,
+  steps: () => props.steps,
 });
 
-const completeSteps = computed(() => props.steps ?? defaultSteps.value);
-
-// Start from a clean wizard state, as MorpheusX's useVizWiz init does.
-// TODO: in edit mode, restore the visualization's saved wizard config instead.
-onMounted(() => {
-  vizwizStore.reset();
-  if (props.mode === "create") vizwizStore.setId(`visualization-${randomUUID()}`);
-});
-
-/** 1-based, matching the stepper's model value. */
-const currentStep = ref(1);
-/** Validity reported by each step component, by step index. */
-const componentValid = ref<boolean[]>([]);
-
-const isLastStep = computed(() => currentStep.value === completeSteps.value.length);
-const activeStep = computed(() => completeSteps.value[currentStep.value - 1]);
-const canAdvance = computed(() => {
-  const step = activeStep.value;
-  // A step with no component has nothing to validate.
-  return !step?.component || componentValid.value[currentStep.value - 1] === true;
-});
-
-// Keep the current step in range when the step list changes (e.g. switching mode).
-watch(
-  () => completeSteps.value.length,
-  (length) => {
-    if (currentStep.value > length) currentStep.value = Math.max(length, 1);
-  },
-);
-
-function changeStep(direction: number) {
-  const next = currentStep.value + direction;
-  if (next < 1 || next > completeSteps.value.length) return;
-  currentStep.value = next;
-}
+onMounted(init);
 
 function next() {
-  if (!canAdvance.value) return;
-  if (isLastStep.value) emit("submit");
-  else changeStep(1);
+  if (goNext()) emit("submit");
 }
 </script>
 
 <template>
   <Card class="gap-0 overflow-hidden py-0">
-    <div v-if="loading" class="flex items-center justify-center p-12">
+    <div v-if="loading || isLoading" class="flex items-center justify-center p-12">
       <Spinner class="size-8 text-primary" />
     </div>
 
@@ -140,6 +89,18 @@ function next() {
           class="rounded-none border-0 bg-primary text-primary-foreground"
         >
           <AlertTitle class="text-center">{{ vizName }}</AlertTitle>
+        </Alert>
+
+        <Alert v-if="failedNodes.length" variant="destructive" class="mx-6 w-auto">
+          <LucideIcons.CircleAlert />
+          <AlertTitle>
+            Couldn't load {{ failedNodes.length === 1 ? "a node" : `${failedNodes.length} nodes` }}
+          </AlertTitle>
+          <AlertDescription>
+            <p v-for="{ node, reason } in failedNodes" :key="node.uuid">
+              {{ node.name || node.host }}: {{ reason }}
+            </p>
+          </AlertDescription>
         </Alert>
 
         <!-- STEPPER HEADER -->

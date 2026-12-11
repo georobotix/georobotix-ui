@@ -12,7 +12,7 @@ import {
 import { useComponentValidation } from "@/composables/useComponentValidation";
 import { VisualizationRegistry } from "@/registry/VisualizationRegistry";
 import { useVizWizStore } from "@/stores/vizwiz.store";
-import { OSHLayerLabels, type OSHLayer } from "@/types/layers";
+import { VisualizationLayerLabels, type VisualizationLayer } from "@/types/layers";
 import type { VisualizationDescriptor } from "@/types/registry";
 import type { WizardStepEmits } from "../types";
 
@@ -35,11 +35,11 @@ const visualizationTypes = computed(() =>
 );
 
 // Filtering by layer: no filters selected shows every type
-const selectedFilters = ref<OSHLayer[]>([]);
+const selectedFilters = ref<VisualizationLayer[]>([]);
 const filteredTypes = computed(() => {
   if (!selectedFilters.value.length) return visualizationTypes.value;
   return visualizationTypes.value.filter((item: VisualizationDescriptor) =>
-    item.layers.some((layer) => selectedFilters.value.includes(layer as OSHLayer)),
+    item.layers.some((layer) => selectedFilters.value.includes(layer.layer)),
   );
 });
 
@@ -95,7 +95,7 @@ const chipClass =
         aria-label="Filter visualization types by layer"
       >
         <ToggleGroupItem
-          v-for="type in OSHLayerLabels"
+          v-for="type in VisualizationLayerLabels"
           :key="type.layer"
           :value="type.layer"
           :class="chipClass"

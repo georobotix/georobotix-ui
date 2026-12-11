@@ -4,6 +4,21 @@ import { useColorMode } from "@vueuse/core";
 import { Badge, Button, LucideIcons } from "@georobotix/vue";
 import VisualizationWizard from "@/wizard/VisualizationWizard.vue";
 import type { WizardMode } from "@/wizard/types";
+import {IOSHNode} from "@/services/osh-connection.service";
+
+// Test node
+const nodes: IOSHNode[] = [
+  {
+    uuid: '1',
+    name: 'api.georobotix.io',
+    host: 'api.georobotix.io',
+    port: 443,
+    apiRoot: 'ogc/t18/api',
+    username: 'admin',
+    password: 'admin@t18',
+    tls: true,
+  }
+]
 
 // Toggles the "dark" class on <html>, which switches the theme tokens to their dark values.
 const mode = useColorMode({
@@ -48,7 +63,7 @@ function toggleWizardMode() {
     <VisualizationWizard
       :key="wizardMode"
       :mode="wizardMode"
-      viz-name="Sample Visualization"
+      :nodes="nodes"
       @submit="lastEvent = `submit at ${new Date().toLocaleTimeString()}`"
     />
 
