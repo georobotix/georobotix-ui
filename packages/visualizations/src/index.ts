@@ -10,8 +10,19 @@ export {
     createRoleBinding,
     createViewConfig,
     getPropertyFields,
+    isCustomizeVisible,
     isLayerComplete,
 } from './config/config';
+export { VISUALIZATION_CONFIG_VERSION } from './types/output';
+export {
+    buildLayer,
+    buildView,
+    buildVisualization,
+    buildVisualizationDefault,
+    fieldDisplayLabel,
+    resolveOptions,
+    SourceList,
+} from './build/build';
 
 // Layers
 export * from './layers/common';

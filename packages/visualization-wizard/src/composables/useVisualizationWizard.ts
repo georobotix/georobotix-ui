@@ -1,11 +1,18 @@
 import { computed, markRaw, ref, watch } from 'vue';
 import { randomUUID } from 'osh-js/source/core/utils/Utils';
-import type { VisualizationRegistry } from '@georobotix/visualizations';
+import {
+  buildVisualization,
+  type BuildContext,
+  type VisualizationConfig,
+  type VisualizationRegistry,
+} from '@georobotix/visualizations';
+import { useDataStreamStore } from '@/stores/datastream.store';
 import { provideVisualizationRegistry } from '@/composables/useVisualizationRegistry';
 import { useVizWizStore } from '@/stores/vizwiz.store';
 import { loadNodes, type LoadNodesResult } from '@/services/node.service';
 import type { IOSHNode } from '@/services/osh-connection.service';
 import ConfigureLayers from '@/wizard/steps/ConfigureLayers.vue';
+import ConfigureView from '@/wizard/steps/ConfigureView.vue';
 import SelectData from '@/wizard/steps/SelectData.vue';
 import SelectType from '@/wizard/steps/SelectType.vue';
 import type { WizardMode, WizardStep } from '@/wizard/types';
@@ -19,6 +26,7 @@ export interface UseVisualizationWizardOptions {
 const selectTypeComponent = markRaw(SelectType);
 const selectDataComponent = markRaw(SelectData);
 const configureLayersComponent = markRaw(ConfigureLayers);
+const configureViewComponent = markRaw(ConfigureView);
 
 export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
   const vizwizStore = useVizWizStore();
@@ -71,8 +79,7 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
         props: { supportsCs: descriptor?.supportsCs, requireCs: descriptor?.requireCs },
       },
       { id: 'configure-layers', label: 'Configure Layers', short: 'Layers', component: configureLayersComponent },
-      // TODO: replace the null component once the View step is built.
-      { id: 'configure-view', label: 'Configure View', short: 'View', component: null },
+      { id: 'configure-view', label: 'Configure View', short: 'View', component: configureViewComponent },
     ];
   });
 
@@ -102,6 +109,49 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
     currentStep.value = next;
   }
 
+  /* BUILDING */
+  const datastreamStore = useDataStreamStore();
+
+  // What the builders may look up about streams, from the stores.
+  const buildContext: BuildContext = {
+    getStream(kind, streamId) {
+      // TODO: control streams, once the wizard loads them.
+      if (kind !== 'datastream') return undefined;
+      const datastream = datastreamStore.getDataStreamsById([streamId])[0];
+      // getParentNode() throws when the system is unknown, so go through the system.
+      const node = datastream?.getParentSystem()?.parentNode;
+      if (!datastream || !node) return undefined;
+      return { nodeId: node.uuid, systemId: datastream.parentId ?? '', name: datastream.name };
+    },
+    getField(streamId, path) {
+      const field = datastreamStore.getSchemaFields(streamId).find((entry) => entry.path === path);
+      if (!field) return undefined;
+      // The field's own label, without its parents (e.g. "Altitude", not "Platform Location › Altitude").
+      const label = field.label.split(' › ').pop() || field.name;
+      return { label, uom: field.uom, type: field.type };
+    },
+  };
+
+  /** Builds the visualization from the wizard's state. Throws if it cannot be built. */
+  function build(): VisualizationConfig {
+    return buildVisualization(
+      {
+        id: vizwizStore.id,
+        name: vizwizStore.name.trim(),
+        visualization: vizwizStore.visualization,
+        wizard: {
+          systemIds: vizwizStore.systemIds,
+          datastreamIds: vizwizStore.datastreamIds,
+          controlstreamIds: vizwizStore.controlstreamIds,
+          layers: vizwizStore.layers,
+          views: vizwizStore.views,
+        },
+      },
+      buildContext,
+      options.registry,
+    );
+  }
+
   /** Goes to the next step. Returns true when the last step was confirmed and the wizard should submit. */
   function next(): boolean {
     if (!canAdvance.value) return false;
@@ -123,5 +173,6 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
     canAdvance,
     changeStep,
     next,
+    build,
   };
 }

@@ -1,6 +1,17 @@
 import { MapIcon } from '@lucide/vue';
-import type { ViewDescriptor } from '../types';
+import type { ViewCustomizeRole, ViewDescriptor } from '../types';
 import { PointMarkerLayerDescriptor } from '../layers/pointmarker.layer';
+
+export const MapViewCustomize: ViewCustomizeRole[] = [
+    {
+        role: 'baseMap',
+        label: 'Base Map',
+        description: 'The map library the layers are drawn on',
+        default: 'cesium',
+        inputType: 'select',
+        inputProps: { options: [{ label: 'Cesium', value: 'cesium' }] },
+    },
+];
 
 export const MapViewDescriptor: ViewDescriptor = {
     id: 'map',
@@ -9,4 +20,5 @@ export const MapViewDescriptor: ViewDescriptor = {
     icon: MapIcon,
     layers: [PointMarkerLayerDescriptor],
     supportsMultipleLayers: true,
+    customize: MapViewCustomize,
 };

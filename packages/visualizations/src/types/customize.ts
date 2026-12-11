@@ -36,3 +36,32 @@ type InputProps<K extends CustomizeInputType> = {} extends CustomizeInputMap[K]
 export type CustomizeInput = {
     [K in CustomizeInputType]: { inputType: K } & InputProps<K>;
 }[CustomizeInputType];
+
+/**
+ * Shows an option only when another option of the same layer or view has a given value.
+ * - role: the other option's role
+ * - equals: the value it must have, or a list of values any of which will do
+ * An option whose `showWhen` option is itself hidden is hidden too.
+ */
+export interface CustomizeShowWhen {
+    role: string;
+    equals: unknown | unknown[];
+}
+
+/**
+ * A STATIC value of a layer or view, set with one input in the wizard.
+ * - role: the key the value is saved under
+ * - label: the name of the option to display
+ * - description: one sentence on what the option does, shown in its ⓘ tooltip
+ * - default: the value a new layer or view starts with
+ * - inputType: the input used to set it, from `CustomizeInputMap`
+ * - inputProps: props for that input (min/max, step, options, etc.), typed by `inputType`
+ * - showWhen: optional; shows the option only when another option has a given value
+ */
+export type CustomizeRole = CustomizeInput & {
+    role: string;
+    label: string;
+    description: string;
+    default: any;
+    showWhen?: CustomizeShowWhen;
+};

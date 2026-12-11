@@ -1,5 +1,7 @@
 import type { Component } from 'vue';
-import type { CustomizeInput } from './customize';
+import type { LayerConfig } from './config';
+import type { CustomizeRole } from './customize';
+import type { BuildContext, LayerOutput } from './output';
 
 /**
  * Define a "role" (e.g. location, bearing, etc.) for configuration: a DYNAMIC value of a layer,
@@ -25,16 +27,10 @@ export interface LayerConfigRole {
 }
 
 /**
- * A STATIC value of a layer, set in the wizard's Style tab.
- * - inputType: the input used to set it, from `CustomizeInputMap`
- * - inputProps: props for that input (min/max, step, options, etc.), typed by `inputType`
+ * A STATIC value of a layer, set in the wizard's Style tab. See `CustomizeRole`.
  * - overrides: config role IDs that, when used, replace this value (e.g. icon overridden by getIcon)
  */
-export type LayerCustomizeRole = CustomizeInput & {
-    role: string;
-    label: string;
-    description: string;
-    default: any;   // Default value for the role
+export type LayerCustomizeRole = CustomizeRole & {
     overrides?: string[];
 };
 
@@ -87,4 +83,12 @@ export interface LayerDescriptor {
     icon: Component;
     config: LayerConfigRole[];
     customize: LayerCustomizeRole[];
+    /** Optional; adjusts the generic build of the layer (e.g. a name from its bound property). */
+    build?: LayerBuildStep;
 }
+
+/** Adjusts a layer's generic build output. Gets the output and what it was built from. */
+export type LayerBuildStep = (
+    output: LayerOutput,
+    input: { config: LayerConfig; descriptor: LayerDescriptor; ctx: BuildContext },
+) => LayerOutput;

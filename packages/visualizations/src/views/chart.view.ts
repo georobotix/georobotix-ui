@@ -1,6 +1,83 @@
 import { ChartLineIcon } from '@lucide/vue';
-import type { ViewDescriptor } from '../types';
+import type { ViewBuildStep, ViewCustomizeRole, ViewDescriptor } from '../types';
+import { fieldDisplayLabel } from '../build/build';
 import { CurveLayerDescriptor } from '../layers/curve.layer';
+
+export const ChartViewCustomize: ViewCustomizeRole[] = [
+    {
+        role: 'xLabel',
+        label: 'X Axis Label',
+        description: 'Title of the x-axis',
+        default: '',
+        inputType: 'text',
+        inputProps: { placeholder: "Defaults to the X property's label" },
+    },
+    {
+        role: 'yLabel',
+        label: 'Y Axis Label',
+        description: 'Title of the y-axis',
+        default: '',
+        inputType: 'text',
+        inputProps: { placeholder: "Defaults to the Y property's label" },
+    },
+    {
+        role: 'yMin',
+        label: 'Y Axis Min',
+        description: 'Lowest value on the y-axis. Leave empty to fit the data.',
+        default: null,
+        inputType: 'number',
+        inputProps: { min: -1000000, max: 1000000, step: 1 },
+    },
+    {
+        role: 'yMax',
+        label: 'Y Axis Max',
+        description: 'Highest value on the y-axis. Leave empty to fit the data.',
+        default: null,
+        inputType: 'number',
+        inputProps: { min: -1000000, max: 1000000, step: 1 },
+    },
+    {
+        role: 'showLegend',
+        label: 'Show Legend',
+        description: 'Show the name of each curve above the chart',
+        default: true,
+        inputType: 'checkbox',
+    },
+    {
+        role: 'tension',
+        label: 'Line Smoothing',
+        description: 'How much the curves are smoothed between points (0 = straight lines)',
+        default: 0.2,
+        inputType: 'slider',
+        inputProps: { min: 0, max: 1, step: 0.1 },
+    },
+    {
+        role: 'refreshRate',
+        label: 'Refresh Rate (ms)',
+        description: 'How often the chart redraws with new data, in milliseconds',
+        default: 1000,
+        inputType: 'number',
+        inputProps: { min: 100, max: 10000, step: 100 },
+    },
+];
+
+/**
+ * Empty axis labels are filled from the first curve's X and Y properties, e.g. "Altitude (m)".
+ * The chart has one pair of axes, so the first curve's properties stand for all of them.
+ */
+export const buildChartView: ViewBuildStep = (output) => {
+    const first = output.layers[0]?.bindings;
+    const x = first?.xAxis?.fields.value;
+    const y = first?.yAxis?.fields.value;
+    return {
+        ...output,
+        options: {
+            ...output.options,
+            xLabel: output.options.xLabel || (x ? fieldDisplayLabel(x) : ''),
+            yLabel: output.options.yLabel || (y ? fieldDisplayLabel(y) : ''),
+        },
+    };
+};
 
 export const ChartViewDescriptor: ViewDescriptor = {
     id: 'chart',
@@ -9,4 +86,6 @@ export const ChartViewDescriptor: ViewDescriptor = {
     icon: ChartLineIcon,
     layers: [CurveLayerDescriptor],
     supportsMultipleLayers: true,
+    customize: ChartViewCustomize,
+    build: buildChartView,
 };

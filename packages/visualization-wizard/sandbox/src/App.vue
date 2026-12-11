@@ -5,6 +5,7 @@ import { Badge, Button, LucideIcons } from "@georobotix/vue";
 import VisualizationWizard from "@/wizard/VisualizationWizard.vue";
 import { useVizWizStore } from "@/stores/vizwiz.store";
 import type { WizardMode } from "@/wizard/types";
+import type { VisualizationConfig } from "@georobotix/visualizations";
 import {IOSHNode} from "@/services/osh-connection.service";
 
 // Test node
@@ -35,7 +36,15 @@ function changeTheme() {
 }
 
 const wizardMode = ref<WizardMode>("create");
-const lastEvent = ref("");
+
+// The last visualization the wizard built, shown below it.
+const output = ref<{ config: VisualizationConfig; at: string } | null>(null);
+const outputJson = computed(() => (output.value ? JSON.stringify(output.value.config, null, 2) : ""));
+const { copy: copyOutput, copied: outputCopied } = useClipboard({ copiedDuring: 1500 });
+
+function onSubmit(config: VisualizationConfig) {
+  output.value = { config, at: new Date().toLocaleTimeString() };
+}
 
 function toggleWizardMode() {
   wizardMode.value = wizardMode.value === "create" ? "edit" : "create";
@@ -82,10 +91,30 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 });
           :key="wizardMode"
           :mode="wizardMode"
           :nodes="nodes"
-          @submit="lastEvent = `submit at ${new Date().toLocaleTimeString()}`"
+          @submit="onSubmit"
         />
 
-        <p v-if="lastEvent" class="text-sm text-muted-foreground">Last event: {{ lastEvent }}</p>
+        <!-- Output: the visualization the wizard emitted on its last submit -->
+        <section class="flex flex-col overflow-hidden rounded-xl border bg-card">
+          <div class="flex items-center gap-2 border-b px-4 py-2">
+            <span class="text-sm font-semibold">Output</span>
+            <code class="text-xs text-muted-foreground">VisualizationConfig</code>
+            <span v-if="output" class="text-xs text-muted-foreground">· built {{ output.at }}</span>
+            <div v-if="output" class="ml-auto flex gap-1">
+              <Button variant="ghost" size="sm" @click="copyOutput(outputJson)">
+                <LucideIcons.Check v-if="outputCopied" />
+                <LucideIcons.Copy v-else />
+                {{ outputCopied ? "Copied" : "Copy" }}
+              </Button>
+              <Button variant="ghost" size="sm" @click="output = null">
+                <LucideIcons.X />
+                Clear
+              </Button>
+            </div>
+          </div>
+          <pre v-if="output" class="max-h-[40rem] overflow-auto p-4 font-mono text-xs leading-relaxed">{{ outputJson }}</pre>
+          <p v-else class="p-4 text-sm text-muted-foreground">Submit the wizard to see what it outputs here.</p>
+        </section>
       </div>
 
       <!-- Store panel: stays in view while the page scrolls -->

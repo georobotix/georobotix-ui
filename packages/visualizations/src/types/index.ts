@@ -4,3 +4,4 @@ export type * from './visualization';
 export type * from './catalog';
 export type * from './config';
 export type * from './customize';
+export type * from './output';

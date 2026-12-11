@@ -1,4 +1,4 @@
-// The control the Style tab shows for each customize input ID.
+// The control shown for each customize input ID, in the Style tab and the View step.
 import type { Component } from 'vue';
 import {
   CheckboxControl,

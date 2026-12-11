@@ -1,5 +1,6 @@
 // Helpers to create and check layer and view configs from their descriptors.
 import type {
+    CustomizeRole,
     LayerConfig,
     LayerConfigRole,
     LayerDescriptor,
@@ -29,9 +30,34 @@ export function createLayerConfig(
     };
 }
 
-/** A new view config. Views have no customize roles yet, so it starts empty. */
+/** A new view config, with every static value at its default. */
 export function createViewConfig(descriptor: ViewDescriptor): ViewConfig {
-    return { view: descriptor.id, customize: {} };
+    return {
+        view: descriptor.id,
+        customize: Object.fromEntries(descriptor.customize.map((entry) => [entry.role, entry.default])),
+    };
+}
+
+/**
+ * Whether an option is shown, given the current values: true unless its `showWhen` option
+ * has another value or is itself hidden. A builder can skip the values of hidden options.
+ */
+export function isCustomizeVisible(
+    entry: CustomizeRole,
+    entries: CustomizeRole[],
+    values: Record<string, unknown>,
+    seen = new Set<string>(),
+): boolean {
+    const rule = entry.showWhen;
+    if (!rule) return true;
+    // A showWhen loop would never end, so an option in one is hidden.
+    if (seen.has(entry.role)) return false;
+    seen.add(entry.role);
+
+    const allowed = Array.isArray(rule.equals) ? rule.equals : [rule.equals];
+    if (!allowed.includes(values[rule.role])) return false;
+    const parent = entries.find((other) => other.role === rule.role);
+    return !parent || isCustomizeVisible(parent, entries, values, seen);
 }
 
 /** The properties a role's binding picks: lat / lon / alt when split, else one `value`. */

@@ -1,6 +1,9 @@
 import { ChartLineIcon } from '@lucide/vue';
-import type { LayerDescriptor, LayerConfigRole, LayerCustomizeRole } from "../types";
+import type { LayerBuildStep, LayerDescriptor, LayerConfigRole, LayerCustomizeRole } from "../types";
+import { fieldDisplayLabel } from "../build/build";
 
+// TODO: decide whether X and Y may come from different datastreams. The output allows it (each
+// binding has its own source); MorpheusX's adapter then falls back to the record timestamp for X.
 export const CurveLayerConfig: LayerConfigRole[] = [
     {
         role: 'xAxis',
@@ -61,25 +64,18 @@ export const CurveLayerCustomize: LayerCustomizeRole[] = [
         inputProps: { min: 10, max: 10000, step: 10 },
         // overrides: []
     },
-    {
-        role: 'xLabel',
-        label: 'X Axis Label',
-        description: 'Label shown for the x-axis (defaults to the X property label and unit)',
-        default: '',
-        inputType: 'text',
-        inputProps: { placeholder: "Defaults to the X property's label" },
-        // overrides: []
-    },
-    {
-        role: 'yLabel',
-        label: 'Y Axis Label',
-        description: 'Label shown for the y-axis (defaults to the Y property label and unit)',
-        default: '',
-        inputType: 'text',
-        inputProps: { placeholder: "Defaults to the Y property's label" },
-        // overrides: []
-    },
 ];
+
+/**
+ * A curve still named "Curve" or "Curve 2" (the wizard's default names) is named after its
+ * Y property instead, e.g. "Altitude (m)", which is what a chart legend shows.
+ */
+export const buildCurveLayer: LayerBuildStep = (output, { descriptor }) => {
+    const y = output.bindings.yAxis?.fields.value;
+    const defaultName = new RegExp(`^${descriptor.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\d+)?$`);
+    if (!y || !defaultName.test(output.name)) return output;
+    return { ...output, name: fieldDisplayLabel(y) };
+};
 
 export const CurveLayerDescriptor: LayerDescriptor = {
     layer: 'CurveLayer',
@@ -88,4 +84,5 @@ export const CurveLayerDescriptor: LayerDescriptor = {
     icon: ChartLineIcon,
     config: CurveLayerConfig,
     customize: CurveLayerCustomize,
+    build: buildCurveLayer,
 };

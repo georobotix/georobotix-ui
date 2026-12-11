@@ -1,12 +1,18 @@
 import type { Component } from 'vue';
 import type { LayerDescriptor } from './layer';
+import type { BuildContext, BuildInput, VisualizationConfig } from './output';
 import type { ViewDescriptor } from './view';
+import type { VisualizationRegistry } from '../registry/createVisualizationRegistry';
 
 /**
- * Define the structure of a visualization builder module
- * File must include a default export: build() => void;
+ * Builds a whole visualization, in place of the generic builder. It can call
+ * `buildVisualizationDefault` and adjust the result.
  */
-export type VisualizationBuilderModule = () => void;
+export type VisualizationBuilder = (
+    input: BuildInput,
+    ctx: BuildContext,
+    registry: VisualizationRegistry,
+) => VisualizationConfig;
 
 /**
  * Define a visualization: what the user picks in the wizard's Type step.
@@ -20,6 +26,7 @@ export type VisualizationBuilderModule = () => void;
  *   its views, which is the view it goes on. Leave it out to allow every layer of every view.
  * - supportsCs: Whether a visualization supports control streams
  * - requireCs: Whether a visualization requires control streams
+ * - build: Optional; builds the visualization in place of the generic builder
  */
 export interface VisualizationDescriptor {
     id: string;
@@ -30,4 +37,5 @@ export interface VisualizationDescriptor {
     layers?: LayerDescriptor[];
     supportsCs: boolean;
     requireCs: boolean;
+    build?: VisualizationBuilder;
 }

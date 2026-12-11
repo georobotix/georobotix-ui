@@ -8,7 +8,6 @@ export const ChartVisualizationDescriptor: VisualizationDescriptor = {
     description: 'Visualize data as a chart.',
     icon: ChartLineIcon,
     views: [ChartViewDescriptor],
-    // builder: () => import('./Builder'),
     supportsCs: false,
     requireCs: false,
 };

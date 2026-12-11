@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import {
   Alert,
   AlertDescription,
@@ -23,6 +23,7 @@ import {
 import {
   createVisualizationRegistry,
   oshCatalog,
+  type VisualizationConfig,
   type VisualizationRegistry,
 } from "@georobotix/visualizations";
 import { useVisualizationWizard } from "@/composables/useVisualizationWizard";
@@ -41,7 +42,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (e: "submit"): void;
+  /** The built visualization. */
+  (e: "submit", visualization: VisualizationConfig): void;
 }>();
 
 const {
@@ -55,6 +57,7 @@ const {
   canAdvance,
   changeStep,
   next: goNext,
+  build,
 } = useVisualizationWizard({
   mode: () => props.mode,
   nodes: () => props.nodes,
@@ -63,8 +66,17 @@ const {
 
 onMounted(init);
 
+const submitError = ref("");
+
 function next() {
-  if (goNext()) emit("submit");
+  if (!goNext()) return;
+  try {
+    submitError.value = "";
+    emit("submit", build());
+  } catch (e) {
+    console.error("[VisualizationWizard] Failed to build the visualization", e);
+    submitError.value = e instanceof Error ? e.message : "Failed to build the visualization";
+  }
 }
 </script>
 
@@ -169,6 +181,8 @@ function next() {
           Previous
         </Button>
         <span v-else />
+
+        <p v-if="submitError" class="mx-4 flex-1 text-right text-sm text-destructive">{{ submitError }}</p>
 
         <Button
           :disabled="!canAdvance"
