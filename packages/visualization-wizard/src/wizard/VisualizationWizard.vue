@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import {
   Alert,
   AlertDescription,
@@ -65,6 +65,18 @@ const {
 });
 
 onMounted(init);
+
+const activeStep = computed(() => completeSteps.value[currentStep.value - 1]);
+
+// Slide direction follows how currentStep changed, so the buttons and the stepper header animate alike.
+const slideDirection = ref<"forward" | "back">("forward");
+const contentEl = ref<HTMLElement | null>(null);
+
+watch(currentStep, (to, from) => {
+  slideDirection.value = to >= from ? "forward" : "back";
+  // Start each step at the top instead of inheriting the previous step's scroll position.
+  contentEl.value?.scrollTo({ top: 0 });
+});
 
 const submitError = ref("");
 
@@ -150,15 +162,15 @@ function next() {
         </Stepper>
 
         <!-- STEP CONTENT -->
-        <div class="max-h-[60vh] overflow-y-auto border-t px-6 pt-6">
-          <template v-for="(step, index) in completeSteps" :key="step.id">
-            <section v-if="index + 1 === currentStep" class="flex flex-col gap-4 pb-6">
-              <h2 class="text-xl font-semibold">{{ step.label }}</h2>
+        <div ref="contentEl" class="max-h-[60vh] overflow-x-hidden overflow-y-auto border-t px-6 pt-6">
+          <Transition :name="`wizard-slide-${slideDirection}`" mode="out-in">
+            <section v-if="activeStep" :key="activeStep.id" class="flex flex-col gap-4 pb-6">
+              <h2 class="text-xl font-semibold">{{ activeStep.label }}</h2>
               <component
-                :is="step.component"
-                v-if="step.component"
-                v-model:valid="componentValid[index]"
-                v-bind="step.props"
+                :is="activeStep.component"
+                v-if="activeStep.component"
+                v-model:valid="componentValid[currentStep - 1]"
+                v-bind="activeStep.props"
               />
               <div
                 v-else
@@ -167,7 +179,7 @@ function next() {
                 Step content will appear here.
               </div>
             </section>
-          </template>
+          </Transition>
         </div>
       </CardContent>
 
@@ -201,3 +213,37 @@ function next() {
     </template>
   </Card>
 </template>
+
+<style scoped>
+.wizard-slide-forward-enter-active,
+.wizard-slide-forward-leave-active,
+.wizard-slide-back-enter-active,
+.wizard-slide-back-leave-active {
+  transition:
+    transform 180ms ease-out,
+    opacity 180ms ease-out;
+}
+
+/* Forward: old step exits left, new step enters from the right. */
+.wizard-slide-forward-enter-from,
+.wizard-slide-back-leave-to {
+  opacity: 0;
+  transform: translateX(32px);
+}
+
+/* Back: old step exits right, new step enters from the left. */
+.wizard-slide-forward-leave-to,
+.wizard-slide-back-enter-from {
+  opacity: 0;
+  transform: translateX(-32px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-slide-forward-enter-from,
+  .wizard-slide-forward-leave-to,
+  .wizard-slide-back-enter-from,
+  .wizard-slide-back-leave-to {
+    transform: none;
+  }
+}
+</style>
