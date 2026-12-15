@@ -3,6 +3,7 @@ export { default as ColorControlMini } from './ColorControlMini.vue';
 export { default as TextControl } from './TextControl.vue';
 export { default as SliderControl } from './SliderControl.vue';
 export { default as NumberControl } from './NumberControl.vue';
+export { default as DateTimeControl } from './DateTimeControl.vue';
 export { default as CheckboxControl } from './CheckboxControl.vue';
 export { default as SelectControl } from './SelectControl.vue';
 export { default as VideoFormatControl } from './video/VideoFormatControl.vue';

@@ -13,7 +13,7 @@ export {
     isCustomizeVisible,
     isLayerComplete,
 } from './config/config';
-export { VISUALIZATION_CONFIG_VERSION } from './types/output';
+export { DEFAULT_MASTER_TIME_REFRESH_RATE, VISUALIZATION_CONFIG_VERSION } from './types/output';
 export {
     buildLayer,
     buildView,

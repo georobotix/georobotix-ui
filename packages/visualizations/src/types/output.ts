@@ -12,11 +12,19 @@ import type { VisualizationLayer } from './layer';
 /** Version of the output format. Raised when the shape changes, so saved visualizations can be migrated. */
 export const VISUALIZATION_CONFIG_VERSION = 1;
 
+/** Default `masterTimeRefreshRate` of a replay, in milliseconds. */
+export const DEFAULT_MASTER_TIME_REFRESH_RATE = 250;
+
 /**
- * When the data is read from. Only realtime exists for now; more modes (e.g. replay with a
- * start, end and speed) are added as more members of this union.
+ * When the data is read from. Every source of the visualization shares it.
+ * - realtime: the newest observations, as they arrive
+ * - replay: archived observations
+ *   - startTime / endTime: ISO 8601 times. Left out, the app infers them from the sources' data.
+ *   - masterTimeRefreshRate: how often the replay clock ticks, in milliseconds
  */
-export type VisualizationTime = { mode: 'realtime' };
+export type VisualizationTime =
+    | { mode: 'realtime' }
+    | { mode: 'replay'; startTime?: string; endTime?: string; masterTimeRefreshRate: number };
 
 /**
  * One stream a visualization reads from or sends to. Bindings point at it by `id`.
