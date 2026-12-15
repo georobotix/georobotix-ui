@@ -6,6 +6,7 @@ export type * from './types';
 export { oshCatalog } from './catalog';
 export { createVisualizationRegistry, type VisualizationRegistry } from './registry/createVisualizationRegistry';
 export {
+    createDefaultLayers,
     createLayerConfig,
     createRoleBinding,
     createViewConfig,

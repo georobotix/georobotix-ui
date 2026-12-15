@@ -48,11 +48,8 @@ const layers = computed(() => vizwizStore.layers);
 const selectedId = ref<string | undefined>(vizwizStore.layers[0]?.id);
 const selectedIndex = computed(() => layers.value.findIndex((l) => l.id === selectedId.value));
 
-let nextId = 0;
-const newId = () => `layer-${Date.now()}-${nextId++}`;
-
 function addLayer(option: LayerDescriptor) {
-  const layer = createLayerConfig(option, { id: newId(), name: vizwizStore.uniqueLayerName(option.label) });
+  const layer = createLayerConfig(option, { id: vizwizStore.newLayerId(), name: vizwizStore.uniqueLayerName(option.label) });
   vizwizStore.addLayer(layer);
   selectedId.value = layer.id;
 }
@@ -67,7 +64,7 @@ function suggestLayers() {
 
 function duplicateLayer() {
   if (!selectedId.value) return;
-  const copy = vizwizStore.duplicateLayer(selectedId.value, newId());
+  const copy = vizwizStore.duplicateLayer(selectedId.value, vizwizStore.newLayerId());
   if (copy) selectedId.value = copy.id;
 }
 

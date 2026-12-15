@@ -51,6 +51,8 @@ function addUnique<T>(
  * - two layers, views or visualizations share an ID
  * - a view uses a layer, or a visualization uses a view, that no catalog registers
  * - a visualization allows a layer that none of its views support, or that more than one supports
+ * - a visualization has a default layer it does not allow, or more than one default layer on a
+ *   view that holds only one layer
  */
 export function createVisualizationRegistry(...catalogs: VisualizationCatalog[]): VisualizationRegistry {
     const layers = new Map<string, { entry: LayerDescriptor; catalog: string }>();
@@ -85,6 +87,19 @@ export function createVisualizationRegistry(...catalogs: VisualizationCatalog[])
             if (supporting.length > 1) {
                 const ids = supporting.map((view) => view.id).join(', ');
                 throw new Error(`Visualization "${viz.id}" allows layer "${layer.layer}", which more than one of its views support (${ids})`);
+            }
+        }
+        const allowed = new Set(allowedLayers(viz).map((layer) => layer.layer));
+        const defaultsPerView = new Map<string, number>();
+        for (const { layer } of viz.defaultLayers ?? []) {
+            if (!allowed.has(layer.layer)) {
+                throw new Error(`Visualization "${viz.id}" has default layer "${layer.layer}", which it does not allow`);
+            }
+            const view = viewsSupporting(viz, layer.layer)[0]!;
+            const count = (defaultsPerView.get(view.id) ?? 0) + 1;
+            defaultsPerView.set(view.id, count);
+            if (count > 1 && !view.supportsMultipleLayers) {
+                throw new Error(`Visualization "${viz.id}" has more than one default layer on view "${view.id}", which holds only one layer`);
             }
         }
     }

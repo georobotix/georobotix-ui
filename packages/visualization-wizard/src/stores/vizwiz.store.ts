@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import {
+  createDefaultLayers,
   createViewConfig,
   DEFAULT_MASTER_TIME_REFRESH_RATE,
   type BuildInput,
@@ -62,14 +63,21 @@ export const useVizWizStore = defineStore('vizwiz', () => {
     name.value = val;
   };
 
-  /** Sets the type and starts over from step 2, with one view config per view of the type. */
+  let nextLayerId = 0;
+  /** A layer ID not used yet. */
+  const newLayerId = () => `layer-${Date.now()}-${nextLayerId++}`;
+
+  /**
+   * Sets the type and starts over from step 2, with the type's default layers and one view config
+   * per view of the type.
+   */
   const setVisualization = (descriptor: VisualizationDescriptor | undefined) => {
     visualization.value = descriptor?.id ?? '';
     name.value = descriptor?.label ?? '';
     systemIds.value = [];
     datastreamIds.value = [];
     controlstreamIds.value = [];
-    layers.value = [];
+    layers.value = descriptor ? createDefaultLayers(descriptor, { newId: newLayerId }) : [];
     views.value = descriptor?.views.map(createViewConfig) ?? [];
   };
 
@@ -202,6 +210,7 @@ export const useVizWizStore = defineStore('vizwiz', () => {
     setDatastreams,
     setControlstreams,
     uniqueLayerName,
+    newLayerId,
     addLayer,
     removeLayer,
     moveLayer,

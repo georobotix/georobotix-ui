@@ -21,6 +21,19 @@ export type VisualizationBuilder = (
 export type VisualizationRestorer = (output: VisualizationConfig, registry: VisualizationRegistry) => BuildInput;
 
 /**
+ * A layer a new visualization starts with, before the user adds any. It is an ordinary layer:
+ * the user can still edit, move or remove it.
+ * - layer: the layer type. Must be one of the layers the visualization allows.
+ * - name: optional display name. Defaults to the layer's label, made unique ("Curve", "Curve 2", ...).
+ * - customize: optional static values that replace the layer's defaults (e.g. a line color)
+ */
+export interface DefaultLayer {
+    layer: LayerDescriptor;
+    name?: string;
+    customize?: Record<string, unknown>;
+}
+
+/**
  * Define a visualization: what the user picks in the wizard's Type step.
  * A grouping of one or more views and the layers allowed on them.
  * - id: Unique identifier for the visualization
@@ -30,6 +43,8 @@ export type VisualizationRestorer = (output: VisualizationConfig, registry: Visu
  * - views: The views the visualization is made of (e.g. a video view plus a PTZ controller view)
  * - layers: The layers allowed in this visualization. Each must be supported by exactly one of
  *   its views, which is the view it goes on. Leave it out to allow every layer of every view.
+ * - defaultLayers: Optional; the layers a new visualization of this type starts with, in draw order.
+ *   Leave it out to start with none.
  * - supportsCs: Whether a visualization supports control streams
  * - requireCs: Whether a visualization requires control streams
  * - build: Optional; builds the visualization in place of the generic builder
@@ -42,6 +57,7 @@ export interface VisualizationDescriptor {
     icon: Component;
     views: ViewDescriptor[];
     layers?: LayerDescriptor[];
+    defaultLayers?: DefaultLayer[];
     supportsCs: boolean;
     requireCs: boolean;
     build?: VisualizationBuilder;

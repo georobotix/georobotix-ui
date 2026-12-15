@@ -7,6 +7,7 @@ import type {
     RoleBinding,
     ViewConfig,
     ViewDescriptor,
+    VisualizationDescriptor,
 } from '../types';
 
 /** An empty binding, for a role that was just turned on. */
@@ -28,6 +29,35 @@ export function createLayerConfig(
         ),
         customize: Object.fromEntries(descriptor.customize.map((entry) => [entry.role, entry.default])),
     };
+}
+
+/**
+ * The layer configs a new visualization starts with: one per entry of its `defaultLayers`, in order.
+ * Each entry's `customize` replaces the layer's defaults. Unnamed layers get the layer's label,
+ * made unique among the layers made so far ("Curve", "Curve 2", ...).
+ * - newId: makes a unique layer ID
+ */
+export function createDefaultLayers(
+    descriptor: VisualizationDescriptor,
+    options: { newId: () => string },
+): LayerConfig[] {
+    const layers: LayerConfig[] = [];
+    const uniqueName = (base: string) => {
+        const names = new Set(layers.map((layer) => layer.name));
+        if (!names.has(base)) return base;
+        let n = 2;
+        while (names.has(`${base} ${n}`)) n++;
+        return `${base} ${n}`;
+    };
+    for (const entry of descriptor.defaultLayers ?? []) {
+        const layer = createLayerConfig(entry.layer, {
+            id: options.newId(),
+            name: entry.name ?? uniqueName(entry.layer.label),
+        });
+        layer.customize = { ...layer.customize, ...entry.customize };
+        layers.push(layer);
+    }
+    return layers;
 }
 
 /** A new view config, with every static value at its default. */
