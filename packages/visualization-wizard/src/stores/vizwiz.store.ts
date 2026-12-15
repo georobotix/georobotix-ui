@@ -2,10 +2,12 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import {
   createViewConfig,
+  DEFAULT_MASTER_TIME_REFRESH_RATE,
   type BuildInput,
   type LayerConfig,
   type ViewConfig,
   type VisualizationDescriptor,
+  type VisualizationTime,
 } from '@georobotix/visualizations';
 import { useDataStreamStore } from './datastream.store';
 
@@ -26,10 +28,30 @@ export const useVizWizStore = defineStore('vizwiz', () => {
   /** The selected datastreams, from the datastream store. */
   const selectedDatastreams = computed(() => datastreamStore.getDataStreamsById(datastreamIds.value));
 
-  /* STEP 3: CONFIGURE LAYERS */
+  /* STEP 3: CONFIGURE TIME */
+  // Kept as separate fields, so switching to realtime and back keeps the replay values.
+  const timeMode = ref<VisualizationTime['mode']>('realtime');
+  const startTime = ref<string | undefined>(); // ISO 8601. Empty: inferred from the data.
+  const endTime = ref<string | undefined>(); // ISO 8601. Empty: inferred from the data.
+  const masterTimeRefreshRate = ref(DEFAULT_MASTER_TIME_REFRESH_RATE); // Milliseconds
+
+  /** The time to build the visualization with: replay values only in replay mode. */
+  const time = computed<VisualizationTime>(() =>
+    timeMode.value === 'replay'
+      ? {
+          mode: 'replay',
+          // Left out rather than undefined, so the output stays plain JSON.
+          ...(startTime.value ? { startTime: startTime.value } : {}),
+          ...(endTime.value ? { endTime: endTime.value } : {}),
+          masterTimeRefreshRate: masterTimeRefreshRate.value,
+        }
+      : { mode: 'realtime' },
+  );
+
+  /* STEP 4: CONFIGURE LAYERS */
   const layers = ref<LayerConfig[]>([]); // In draw order
 
-  /* STEP 4: CONFIGURE VIEW(S) */
+  /* STEP 5: CONFIGURE VIEW(S) */
   const views = ref<ViewConfig[]>([]); // One per view of the visualization, in its order
 
   const setId = (val: string) => {
@@ -49,6 +71,15 @@ export const useVizWizStore = defineStore('vizwiz', () => {
     controlstreamIds.value = [];
     layers.value = [];
     views.value = descriptor?.views.map(createViewConfig) ?? [];
+  };
+
+  /** Sets the time, or the defaults (realtime, 250 ms refresh) when none is given. */
+  const setTime = (val: VisualizationTime | undefined) => {
+    timeMode.value = val?.mode ?? 'realtime';
+    startTime.value = val?.mode === 'replay' ? val.startTime : undefined;
+    endTime.value = val?.mode === 'replay' ? val.endTime : undefined;
+    masterTimeRefreshRate.value =
+      val?.mode === 'replay' ? val.masterTimeRefreshRate : DEFAULT_MASTER_TIME_REFRESH_RATE;
   };
 
   const setSystems = (ids: string[]) => {
@@ -129,6 +160,7 @@ export const useVizWizStore = defineStore('vizwiz', () => {
   const reset = () => {
     id.value = '';
     setVisualization(undefined);
+    setTime(undefined);
   };
 
   /**
@@ -142,6 +174,7 @@ export const useVizWizStore = defineStore('vizwiz', () => {
     systemIds.value = [...state.wizard.systemIds];
     datastreamIds.value = [...state.wizard.datastreamIds];
     controlstreamIds.value = [...state.wizard.controlstreamIds];
+    setTime(state.time);
     layers.value = state.wizard.layers;
     views.value = state.wizard.views;
   };
@@ -154,11 +187,17 @@ export const useVizWizStore = defineStore('vizwiz', () => {
     datastreamIds,
     controlstreamIds,
     selectedDatastreams,
+    timeMode,
+    startTime,
+    endTime,
+    masterTimeRefreshRate,
+    time,
     layers,
     views,
     setId,
     setName,
     setVisualization,
+    setTime,
     setSystems,
     setDatastreams,
     setControlstreams,

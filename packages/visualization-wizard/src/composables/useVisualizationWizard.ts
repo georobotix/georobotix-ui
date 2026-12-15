@@ -13,6 +13,7 @@ import { useVizWizStore } from '@/stores/vizwiz.store';
 import { loadNodes, type LoadNodesResult } from '@/services/node.service';
 import type { IOSHNode } from '@/services/osh-connection.service';
 import ConfigureLayers from '@/wizard/steps/ConfigureLayers.vue';
+import ConfigureTime from '@/wizard/steps/ConfigureTime.vue';
 import ConfigureView from '@/wizard/steps/ConfigureView.vue';
 import SelectData from '@/wizard/steps/SelectData.vue';
 import SelectType from '@/wizard/steps/SelectType.vue';
@@ -27,6 +28,7 @@ export interface UseVisualizationWizardOptions {
 
 const selectTypeComponent = markRaw(SelectType);
 const selectDataComponent = markRaw(SelectData);
+const configureTimeComponent = markRaw(ConfigureTime);
 const configureLayersComponent = markRaw(ConfigureLayers);
 const configureViewComponent = markRaw(ConfigureView);
 
@@ -93,6 +95,7 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
         // Undefined values fall back to SelectData's defaults.
         props: { supportsCs: descriptor?.supportsCs, requireCs: descriptor?.requireCs },
       },
+      { id: 'configure-time', label: 'Configure Time', short: 'Time', component: configureTimeComponent },
       { id: 'configure-layers', label: 'Configure Layers', short: 'Layers', component: configureLayersComponent },
       { id: 'configure-view', label: 'Configure View', short: 'View', component: configureViewComponent },
     ];
@@ -154,6 +157,7 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
         id: vizwizStore.id,
         name: vizwizStore.name.trim(),
         visualization: vizwizStore.visualization,
+        time: vizwizStore.time,
         wizard: {
           systemIds: vizwizStore.systemIds,
           datastreamIds: vizwizStore.datastreamIds,
