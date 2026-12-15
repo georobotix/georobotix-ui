@@ -2,6 +2,7 @@ import { computed, markRaw, ref, watch } from 'vue';
 import { randomUUID } from 'osh-js/source/core/utils/Utils';
 import {
   buildVisualization,
+  restoreVisualization,
   type BuildContext,
   type VisualizationConfig,
   type VisualizationRegistry,
@@ -21,6 +22,7 @@ export interface UseVisualizationWizardOptions {
   mode: () => WizardMode;
   nodes: () => IOSHNode[];  // Nodes to load systems and datastreams from
   registry: VisualizationRegistry;  // Layers, views and visualizations to offer. Not reactive.
+  visualization: () => VisualizationConfig | undefined;  // In edit mode: the visualization to edit
 }
 
 const selectTypeComponent = markRaw(SelectType);
@@ -35,11 +37,12 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
   /* LOADING */
   const isLoading = ref(true);
   const failedNodes = ref<LoadNodesResult['failed']>([]); // Nodes that failed to load in last init
+  const restoreError = ref(''); // Why the visualization to edit could not be opened, in edit mode
 
   async function init() {
     isLoading.value = true;
+    restoreError.value = '';
     vizwizStore.reset();
-    // TODO: in edit mode, restore the visualization's saved wizard config instead.
     if (options.mode() === 'create') vizwizStore.setId(`visualization-${randomUUID()}`);
 
     try {
@@ -48,9 +51,21 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
     } catch (e) {
       console.error('[VisualizationWizard] Failed to load nodes', e);
       failedNodes.value = options.nodes().map((node) => ({ node, reason: 'Failed to load node' }));
-    } finally {
-      isLoading.value = false;
     }
+
+    // In edit mode, fill the wizard from the visualization, once its nodes are loaded.
+    // A stream that is gone from its node is left for the Layers step to flag.
+    if (options.mode() === 'edit') {
+      try {
+        const visualization = options.visualization();
+        if (!visualization) throw new Error('No visualization was given to edit');
+        vizwizStore.load(restoreVisualization(visualization, options.registry));
+      } catch (e) {
+        console.error('[VisualizationWizard] Failed to open the visualization', e);
+        restoreError.value = e instanceof Error ? e.message : 'Failed to open the visualization';
+      }
+    }
+    isLoading.value = false;
   }
 
   /* STEP BUILDING */
@@ -163,6 +178,7 @@ export function useVisualizationWizard(options: UseVisualizationWizardOptions) {
   return {
     isLoading,
     failedNodes,
+    restoreError,
     init,
     selectedDescriptor,
     completeSteps,

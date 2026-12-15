@@ -37,17 +37,36 @@ function changeTheme() {
 
 const wizardMode = ref<WizardMode>("create");
 
-// The last visualization the wizard built, shown below it.
+// The last visualization the wizard built, shown below it. Edit mode edits it.
 const output = ref<{ config: VisualizationConfig; at: string } | null>(null);
 const outputJson = computed(() => (output.value ? JSON.stringify(output.value.config, null, 2) : ""));
 const { copy: copyOutput, copied: outputCopied } = useClipboard({ copiedDuring: 1500 });
+
+// Raised each time edit mode is entered, so the wizard restarts from the latest output.
+// Submitting an edit only replaces the output, so the wizard keeps its place.
+const editSession = ref(0);
+const wizardKey = computed(() => (wizardMode.value === "edit" ? `edit-${editSession.value}` : "create"));
 
 function onSubmit(config: VisualizationConfig) {
   output.value = { config, at: new Date().toLocaleTimeString() };
 }
 
+/** Opens the last output in the wizard in edit mode. Needs a visualization built first. */
+function editOutput() {
+  if (!output.value) return;
+  editSession.value++;
+  wizardMode.value = "edit";
+}
+
 function toggleWizardMode() {
-  wizardMode.value = wizardMode.value === "create" ? "edit" : "create";
+  if (wizardMode.value === "edit") wizardMode.value = "create";
+  else editOutput();
+}
+
+/** Clears the output. Edit mode has nothing left to edit, so it goes back to create mode. */
+function clearOutput() {
+  output.value = null;
+  wizardMode.value = "create";
 }
 
 // Live view of the wizard's store, for testing. It is the same store instance the wizard uses.
@@ -72,11 +91,14 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 });
           <LucideIcons.PanelRightOpen v-else />
           {{ showStore ? "Hide" : "Show" }} Store
         </Button>
-        <Button variant="outline" @click="toggleWizardMode">
-          <LucideIcons.Pencil v-if="wizardMode === 'edit'" />
-          <LucideIcons.Plus v-else />
-          {{ wizardMode === "create" ? "Create" : "Edit" }} Mode
-        </Button>
+        <!-- The span keeps the tooltip working while the button is disabled. -->
+        <span :title="output ? undefined : 'Create a visualization first'">
+          <Button variant="outline" :disabled="!output && wizardMode === 'create'" @click="toggleWizardMode">
+            <LucideIcons.Pencil v-if="wizardMode === 'edit'" />
+            <LucideIcons.Plus v-else />
+            {{ wizardMode === "create" ? "Create" : "Edit" }} Mode
+          </Button>
+        </span>
         <Button variant="outline" @click="changeTheme">
           <LucideIcons.Moon v-if="mode === 'dark'" />
           <LucideIcons.Sun v-else />
@@ -88,8 +110,9 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 });
     <div class="grid items-start gap-6" :class="showStore ? 'lg:grid-cols-[minmax(0,1fr)_24rem]' : ''">
       <div class="flex min-w-0 flex-col gap-6">
         <VisualizationWizard
-          :key="wizardMode"
+          :key="wizardKey"
           :mode="wizardMode"
+          :visualization="wizardMode === 'edit' ? output?.config : undefined"
           :nodes="nodes"
           @submit="onSubmit"
         />
@@ -101,12 +124,16 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 });
             <code class="text-xs text-muted-foreground">VisualizationConfig</code>
             <span v-if="output" class="text-xs text-muted-foreground">· built {{ output.at }}</span>
             <div v-if="output" class="ml-auto flex gap-1">
+              <Button variant="ghost" size="sm" @click="editOutput">
+                <LucideIcons.Pencil />
+                Edit
+              </Button>
               <Button variant="ghost" size="sm" @click="copyOutput(outputJson)">
                 <LucideIcons.Check v-if="outputCopied" />
                 <LucideIcons.Copy v-else />
                 {{ outputCopied ? "Copied" : "Copy" }}
               </Button>
-              <Button variant="ghost" size="sm" @click="output = null">
+              <Button variant="ghost" size="sm" @click="clearOutput">
                 <LucideIcons.X />
                 Clear
               </Button>

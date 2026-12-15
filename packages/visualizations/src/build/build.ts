@@ -169,7 +169,6 @@ export function buildVisualizationDefault(
         time: input.time ?? { mode: 'realtime' },
         sources: sources.sources,
         views,
-        wizard: input.wizard,
     };
 }
 

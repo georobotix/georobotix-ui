@@ -1,5 +1,5 @@
 import { ChartLineIcon } from '@lucide/vue';
-import type { ViewBuildStep, ViewCustomizeRole, ViewDescriptor } from '../types';
+import type { ViewBuildStep, ViewCustomizeRole, ViewDescriptor, ViewOutput, ViewRestoreStep } from '../types';
 import { fieldDisplayLabel } from '../build/build';
 import { CurveLayerDescriptor } from '../layers/curve.layer';
 
@@ -61,20 +61,43 @@ export const ChartViewCustomize: ViewCustomizeRole[] = [
     },
 ];
 
+/** The axis labels made from the first curve's X and Y properties, e.g. "Altitude (m)". */
+function defaultAxisLabels(output: ViewOutput) {
+    const first = output.layers[0]?.bindings;
+    const x = first?.xAxis?.fields.value;
+    const y = first?.yAxis?.fields.value;
+    return { xLabel: x ? fieldDisplayLabel(x) : '', yLabel: y ? fieldDisplayLabel(y) : '' };
+}
+
 /**
  * Empty axis labels are filled from the first curve's X and Y properties, e.g. "Altitude (m)".
  * The chart has one pair of axes, so the first curve's properties stand for all of them.
  */
 export const buildChartView: ViewBuildStep = (output) => {
-    const first = output.layers[0]?.bindings;
-    const x = first?.xAxis?.fields.value;
-    const y = first?.yAxis?.fields.value;
+    const defaults = defaultAxisLabels(output);
     return {
         ...output,
         options: {
             ...output.options,
-            xLabel: output.options.xLabel || (x ? fieldDisplayLabel(x) : ''),
-            yLabel: output.options.yLabel || (y ? fieldDisplayLabel(y) : ''),
+            xLabel: output.options.xLabel || defaults.xLabel,
+            yLabel: output.options.yLabel || defaults.yLabel,
+        },
+    };
+};
+
+/**
+ * Undoes `buildChartView`: an axis label equal to the one made from the first curve goes back to
+ * empty, so it keeps following the curve's properties when edited.
+ */
+export const restoreChartView: ViewRestoreStep = (output) => {
+    const defaults = defaultAxisLabels(output);
+    const restore = (label: unknown, fallback: string) => (label === fallback ? '' : label);
+    return {
+        ...output,
+        options: {
+            ...output.options,
+            xLabel: restore(output.options.xLabel, defaults.xLabel),
+            yLabel: restore(output.options.yLabel, defaults.yLabel),
         },
     };
 };
@@ -88,4 +111,5 @@ export const ChartViewDescriptor: ViewDescriptor = {
     supportsMultipleLayers: true,
     customize: ChartViewCustomize,
     build: buildChartView,
+    restore: restoreChartView,
 };

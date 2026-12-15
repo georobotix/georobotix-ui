@@ -1,5 +1,5 @@
 import { ChartLineIcon } from '@lucide/vue';
-import type { LayerBuildStep, LayerDescriptor, LayerConfigRole, LayerCustomizeRole } from "../types";
+import type { LayerBuildStep, LayerDescriptor, LayerConfigRole, LayerCustomizeRole, LayerRestoreStep } from "../types";
 import { fieldDisplayLabel } from "../build/build";
 
 // TODO: decide whether X and Y may come from different datastreams. The output allows it (each
@@ -77,6 +77,16 @@ export const buildCurveLayer: LayerBuildStep = (output, { descriptor }) => {
     return { ...output, name: fieldDisplayLabel(y) };
 };
 
+/**
+ * Undoes `buildCurveLayer`: a curve named after its Y property goes back to a default name
+ * ("Curve", "Curve 2", ...), so it keeps following its Y property when edited.
+ */
+export const restoreCurveLayer: LayerRestoreStep = (output, { descriptor, uniqueName }) => {
+    const y = output.bindings.yAxis?.fields.value;
+    if (!y || output.name !== fieldDisplayLabel(y)) return output;
+    return { ...output, name: uniqueName(descriptor.label) };
+};
+
 export const CurveLayerDescriptor: LayerDescriptor = {
     layer: 'CurveLayer',
     label: 'Curve',
@@ -85,4 +95,5 @@ export const CurveLayerDescriptor: LayerDescriptor = {
     config: CurveLayerConfig,
     customize: CurveLayerCustomize,
     build: buildCurveLayer,
+    restore: restoreCurveLayer,
 };

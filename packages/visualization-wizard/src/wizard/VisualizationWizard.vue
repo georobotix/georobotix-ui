@@ -27,6 +27,7 @@ import {
   type VisualizationRegistry,
 } from "@georobotix/visualizations";
 import { useVisualizationWizard } from "@/composables/useVisualizationWizard";
+import { useVizWizStore } from "@/stores/vizwiz.store";
 import type { IOSHNode } from "@/services/osh-connection.service";
 import type { WizardMode } from "./types";
 
@@ -34,6 +35,7 @@ const props = withDefaults(
   defineProps<{
     nodes: IOSHNode[];  // Nodes to load systems and datastreams from
     mode?: WizardMode;  // Create or Edit mode
+    visualization?: VisualizationConfig;  // In edit mode: the visualization to edit. Read on setup.
     loading?: boolean;
     // Layers, views and visualizations to offer. Defaults to the public catalog. Read once on setup.
     registry?: VisualizationRegistry;
@@ -46,9 +48,12 @@ const emit = defineEmits<{
   (e: "submit", visualization: VisualizationConfig): void;
 }>();
 
+const vizwizStore = useVizWizStore();
+
 const {
   isLoading,
   failedNodes,
+  restoreError,
   init,
   completeSteps,
   currentStep,
@@ -62,6 +67,7 @@ const {
   mode: () => props.mode,
   nodes: () => props.nodes,
   registry: props.registry,
+  visualization: () => props.visualization,
 });
 
 onMounted(init);
@@ -110,7 +116,13 @@ function next() {
           v-if="mode === 'edit'"
           class="rounded-none border-0 bg-primary text-primary-foreground"
         >
-          <AlertTitle class="text-center"> Insert viz name </AlertTitle>
+          <AlertTitle class="text-center">{{ vizwizStore.name || "Untitled visualization" }}</AlertTitle>
+        </Alert>
+
+        <Alert v-if="restoreError" variant="destructive" class="mx-6 w-auto">
+          <LucideIcons.CircleAlert />
+          <AlertTitle>Couldn't open the visualization</AlertTitle>
+          <AlertDescription>{{ restoreError }}</AlertDescription>
         </Alert>
 
         <Alert v-if="failedNodes.length" variant="destructive" class="mx-6 w-auto">
@@ -126,7 +138,7 @@ function next() {
         </Alert>
 
         <!-- STEPPER HEADER -->
-        <Stepper v-model="currentStep" class="flex w-full items-start gap-2 px-6">
+        <Stepper v-if="!restoreError" v-model="currentStep" class="flex w-full items-start gap-2 px-6">
           <StepperItem
             v-for="(step, index) in completeSteps"
             :key="step.id"
@@ -162,7 +174,7 @@ function next() {
         </Stepper>
 
         <!-- STEP CONTENT -->
-        <div ref="contentEl" class="max-h-[60vh] overflow-x-hidden overflow-y-auto border-t px-6 pt-6">
+        <div v-if="!restoreError" ref="contentEl" class="max-h-[60vh] overflow-x-hidden overflow-y-auto border-t px-6 pt-6">
           <Transition :name="`wizard-slide-${slideDirection}`" mode="out-in">
             <section v-if="activeStep" :key="activeStep.id" class="flex flex-col gap-4 pb-6">
               <h2 class="text-xl font-semibold">{{ activeStep.label }}</h2>
@@ -186,6 +198,7 @@ function next() {
       <!-- NAVIGATION BUTTONS -->
       <!-- [.border-t]:pt-4 overrides CardFooter's larger top padding for bordered footers. -->
       <CardFooter
+        v-if="!restoreError"
         class="sticky bottom-0 z-10 flex justify-between border-t bg-card py-4 [.border-t]:pt-4"
       >
         <Button v-if="currentStep > 1" variant="ghost" @click="changeStep(-1)">

@@ -23,6 +23,13 @@ export {
     resolveOptions,
     SourceList,
 } from './build/build';
+export {
+    restoreCustomize,
+    restoreLayer,
+    restoreView,
+    restoreVisualization,
+    restoreVisualizationDefault,
+} from './build/restore';
 
 // Layers
 export * from './layers/common';

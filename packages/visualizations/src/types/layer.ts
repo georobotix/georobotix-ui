@@ -85,10 +85,22 @@ export interface LayerDescriptor {
     customize: LayerCustomizeRole[];
     /** Optional; adjusts the generic build of the layer (e.g. a name from its bound property). */
     build?: LayerBuildStep;
+    /** Optional; undoes what `build` adjusted, so the wizard shows what the user set. */
+    restore?: LayerRestoreStep;
 }
 
 /** Adjusts a layer's generic build output. Gets the output and what it was built from. */
 export type LayerBuildStep = (
     output: LayerOutput,
     input: { config: LayerConfig; descriptor: LayerDescriptor; ctx: BuildContext },
+) => LayerOutput;
+
+/**
+ * Undoes a layer's `build` step on its output, before the generic restore turns it back into a
+ * layer config. E.g. a name that `build` made from a property goes back to the default name.
+ * - uniqueName: a name no other layer of the visualization has yet: `base`, then `base 2`, ...
+ */
+export type LayerRestoreStep = (
+    output: LayerOutput,
+    input: { descriptor: LayerDescriptor; uniqueName: (base: string) => string },
 ) => LayerOutput;

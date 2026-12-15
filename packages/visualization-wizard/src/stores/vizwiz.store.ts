@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
 import {
   createViewConfig,
+  type BuildInput,
   type LayerConfig,
   type ViewConfig,
   type VisualizationDescriptor,
@@ -130,6 +131,21 @@ export const useVizWizStore = defineStore('vizwiz', () => {
     setVisualization(undefined);
   };
 
+  /**
+   * Sets every field from a saved state, e.g. one `restoreVisualization` gave back, to edit it.
+   * Unlike the setters above, it clears and unbinds nothing.
+   */
+  const load = (state: BuildInput) => {
+    id.value = state.id;
+    name.value = state.name;
+    visualization.value = state.visualization;
+    systemIds.value = [...state.wizard.systemIds];
+    datastreamIds.value = [...state.wizard.datastreamIds];
+    controlstreamIds.value = [...state.wizard.controlstreamIds];
+    layers.value = state.wizard.layers;
+    views.value = state.wizard.views;
+  };
+
   return {
     id,
     name,
@@ -153,5 +169,6 @@ export const useVizWizStore = defineStore('vizwiz', () => {
     duplicateLayer,
     updateView,
     reset,
+    load,
   };
 });

@@ -15,6 +15,12 @@ export type VisualizationBuilder = (
 ) => VisualizationConfig;
 
 /**
+ * Turns a built visualization back into what it was built from, in place of the generic restore.
+ * Needed by a visualization with its own `build`. It can call `restoreVisualizationDefault`.
+ */
+export type VisualizationRestorer = (output: VisualizationConfig, registry: VisualizationRegistry) => BuildInput;
+
+/**
  * Define a visualization: what the user picks in the wizard's Type step.
  * A grouping of one or more views and the layers allowed on them.
  * - id: Unique identifier for the visualization
@@ -27,6 +33,7 @@ export type VisualizationBuilder = (
  * - supportsCs: Whether a visualization supports control streams
  * - requireCs: Whether a visualization requires control streams
  * - build: Optional; builds the visualization in place of the generic builder
+ * - restore: Optional; restores it in place of the generic restore. Give one with every `build`.
  */
 export interface VisualizationDescriptor {
     id: string;
@@ -38,4 +45,5 @@ export interface VisualizationDescriptor {
     supportsCs: boolean;
     requireCs: boolean;
     build?: VisualizationBuilder;
+    restore?: VisualizationRestorer;
 }

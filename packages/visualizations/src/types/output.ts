@@ -1,5 +1,5 @@
 // The generic visualization a builder outputs: plain JSON that any app turns into its own
-// rendering with an adapter (osh-js objects, MorpheusX widgets, ...).
+// rendering with an adapter
 //
 // It holds what the user meant, not how one app renders it:
 // - no functions, handler strings or osh-js classes
@@ -86,7 +86,10 @@ export interface ViewOutput {
     layers: LayerOutput[];
 }
 
-/** The wizard's state, so a visualization can be opened in the wizard again to edit it. */
+/**
+ * The wizard's state: what a visualization is built from, and what `restoreVisualization`
+ * gives back from a built one so it can be edited again.
+ */
 export interface WizardState {
     systemIds: string[];
     datastreamIds: string[];
@@ -103,7 +106,7 @@ export interface WizardState {
  * - time: when the data is read from
  * - sources: every stream used by a binding
  * - views: the built views, in the visualization's order
- * - wizard: optional; the wizard state, for edit mode. An app may store it apart and strip it.
+ * It holds everything needed to edit it again: `restoreVisualization` rebuilds the wizard state from it.
  */
 export interface VisualizationConfig {
     version: number;
@@ -113,7 +116,6 @@ export interface VisualizationConfig {
     time: VisualizationTime;
     sources: SourceOutput[];
     views: ViewOutput[];
-    wizard?: WizardState;
 }
 
 /** What a builder may look up about the streams. The wizard provides it from its stores. */
@@ -124,7 +126,7 @@ export interface BuildContext {
     getField(streamId: string, path: string): { label: string; uom?: string; type?: string } | undefined;
 }
 
-/** What a visualization is built from. */
+/** What a visualization is built from, and what `restoreVisualization` gives back. */
 export interface BuildInput {
     id: string;
     name: string;
