@@ -1,3 +1,5 @@
+import type { IconFormat } from './icon';
+
 /**
  * Every input a customize role can use, by input ID, with the props that input accepts.
  * Apps map each ID to a component (the wizard uses the controls from @georobotix/vue).
@@ -19,9 +21,13 @@ export interface CustomizeInputMap {
         step?: number;
         format?: 'number' | 'decimal' | 'percent' | 'degrees';
     };
+    /** Two numbers, e.g. a width and height. `labels`: a short name for each, e.g. ['W', 'H']. */
+    numberPair: { min?: number; max?: number; step?: number; labels?: [string, string] };
     slider: { min?: number; max?: number; step?: number; units?: string };
     checkbox: Record<string, never>;
     select: { options: { label: string; value: string | number }[]; placeholder?: string };
+    /** Picks an icon from the list the app gives the wizard. `formats`: the formats offered (all by default). */
+    icon: { formats?: IconFormat[] };
 }
 
 /** Any input ID, from this package or from a package that extends it. */

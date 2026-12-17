@@ -4,7 +4,7 @@ import { useClipboard, useColorMode, useLocalStorage } from "@vueuse/core";
 import { Badge, Button, LucideIcons } from "@georobotix/vue";
 import VisualizationWizard from "@/wizard/VisualizationWizard.vue";
 import { useVizWizStore } from "@/stores/vizwiz.store";
-import type { WizardMode } from "@/wizard/types";
+import type { IconOption, WizardMode } from "@/wizard/types";
 import type { VisualizationConfig } from "@georobotix/visualizations";
 import {IOSHNode} from "@/services/osh-connection.service";
 
@@ -21,6 +21,21 @@ const nodes: IOSHNode[] = [
     tls: true,
   }
 ]
+
+// Test icons, as an app would give them from its own icon library. The previews are inline SVGs;
+// the asset IDs are what an app's adapter would turn into URLs.
+function svgPreview(shape: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b82f6">${shape}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+const icons: IconOption[] = [
+  { value: { kind: "asset", assetId: "markers/circle.svg", format: "svg" }, label: "Circle", group: "Markers", previewUrl: svgPreview('<circle cx="12" cy="12" r="9"/>') },
+  { value: { kind: "asset", assetId: "markers/square.svg", format: "svg" }, label: "Square", group: "Markers", previewUrl: svgPreview('<rect x="4" y="4" width="16" height="16" rx="2"/>') },
+  { value: { kind: "asset", assetId: "markers/arrow.png", format: "png" }, label: "Arrow", group: "Markers", previewUrl: svgPreview('<path d="M12 2 20 20 12 16 4 20z"/>') },
+  { value: { kind: "asset", assetId: "vehicles/quadcopter.png", format: "png" }, label: "Quadcopter", group: "Vehicles", previewUrl: svgPreview('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><rect x="9" y="9" width="6" height="6"/>') },
+  { value: { kind: "asset", assetId: "models/truck.glb", format: "glb" }, label: "Truck (3D)", group: "Models" },
+  { value: { kind: "asset", assetId: "vehicles/broken.png", format: "png" }, label: "Broken preview", group: "Vehicles", previewUrl: "/does-not-exist.png" },
+];
 
 // Toggles the "dark" class on <html>, which switches the theme tokens to their dark values.
 const mode = useColorMode({
@@ -114,6 +129,7 @@ const { copy, copied } = useClipboard({ copiedDuring: 1500 });
           :mode="wizardMode"
           :visualization="wizardMode === 'edit' ? output?.config : undefined"
           :nodes="nodes"
+          :icons="icons"
           @submit="onSubmit"
         />
 

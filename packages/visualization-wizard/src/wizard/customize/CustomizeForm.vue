@@ -11,7 +11,7 @@ import {
   TooltipTrigger,
 } from "@georobotix/vue";
 import { isCustomizeVisible, type CustomizeRole } from "@georobotix/visualizations";
-import { CustomizeInputComponents } from "./customizeInputs";
+import { CustomizeInputComponents, useCustomizeInputProps } from "./customizeInputs";
 
 const props = defineProps<{
   entries: CustomizeRole[];
@@ -19,6 +19,8 @@ const props = defineProps<{
   /** Labels of whatever replaces this value (e.g. a config role that is on). None by default. */
   overriddenBy?: (entry: CustomizeRole) => string[];
 }>();
+
+const inputProps = useCustomizeInputProps();
 
 function overrides(entry: CustomizeRole): string[] {
   return props.overriddenBy?.(entry) ?? [];
@@ -33,7 +35,7 @@ function overrides(entry: CustomizeRole): string[] {
         <fieldset :disabled="overrides(entry).length > 0" :class="overrides(entry).length ? 'opacity-50' : ''">
           <component
             :is="CustomizeInputComponents[entry.inputType]"
-            v-bind="entry.inputProps"
+            v-bind="inputProps(entry)"
             v-model="values[entry.role]"
             :label="entry.label"
           >

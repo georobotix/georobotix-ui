@@ -1,4 +1,5 @@
 import type { Component } from "vue";
+import type { IconValue } from "@georobotix/visualizations";
 
 /** One step of the visualization wizard. */
 export interface WizardStep {
@@ -20,6 +21,20 @@ export interface WizardStep {
 }
 
 export type WizardMode = "create" | "edit";
+
+/**
+ * One icon the app offers in the wizard's icon picker (the wizard's `icons` prop).
+ * - value: what is saved in the visualization when this icon is picked
+ * - label: the name shown for it
+ * - previewUrl: an image the picker can show for it (the wizard cannot look up the app's files)
+ * - group: optional heading to list it under
+ */
+export interface IconOption {
+  value: IconValue;
+  label: string;
+  previewUrl?: string;
+  group?: string;
+}
 
 /** Emits every step component declares, so the wizard can enable Next. */
 export interface WizardStepEmits {

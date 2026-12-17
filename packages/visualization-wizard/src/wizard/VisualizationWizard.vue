@@ -27,9 +27,10 @@ import {
   type VisualizationRegistry,
 } from "@georobotix/visualizations";
 import { useVisualizationWizard } from "@/composables/useVisualizationWizard";
+import { provideWizardIcons } from "@/composables/useWizardIcons";
 import { useVizWizStore } from "@/stores/vizwiz.store";
 import type { IOSHNode } from "@/services/osh-connection.service";
-import type { WizardMode } from "./types";
+import type { IconOption, WizardMode } from "./types";
 
 const props = withDefaults(
   defineProps<{
@@ -39,9 +40,13 @@ const props = withDefaults(
     loading?: boolean;
     // Layers, views and visualizations to offer. Defaults to the public catalog. Read once on setup.
     registry?: VisualizationRegistry;
+    // Icons the app offers in the icon picker (e.g. from its own icon library). None by default.
+    icons?: IconOption[];
   }>(),
-  { mode: "create", loading: false, registry: () => createVisualizationRegistry(oshCatalog) },
+  { mode: "create", loading: false, registry: () => createVisualizationRegistry(oshCatalog), icons: () => [] },
 );
+
+provideWizardIcons(() => props.icons);
 
 const emit = defineEmits<{
   /** The built visualization. */

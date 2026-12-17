@@ -31,6 +31,7 @@ export {
     restoreVisualization,
     restoreVisualizationDefault,
 } from './build/restore';
+export { iconKey, isIconValue, resolveIcon } from './icons/icons';
 
 // Layers
 export * from './layers/common';
