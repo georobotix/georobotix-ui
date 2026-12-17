@@ -12,7 +12,7 @@ import type {
 
 /** An empty binding, for a role that was just turned on. */
 export function createRoleBinding(): RoleBinding {
-    return { splitCoordinates: false, properties: {} };
+    return { split: false, properties: {} };
 }
 
 /** A new layer config: its required roles turned on, and every static value at its default. */
@@ -112,18 +112,14 @@ export function setMultipleProperties(binding: RoleBinding, paths: string[]): vo
 
 /**
  * The properties a role's binding picks:
- * - lat / lon / alt when its coordinates are split
+ * - the role's split fields (e.g. lat / lon / alt) when it is split
  * - for a role that takes several: one field per picked property (`value`, `value2`, ...), at
  *   least `value`, which is the only required one
  * - else one `value`
  */
 export function getPropertyFields(role: LayerConfigRole, binding: RoleBinding) {
-    if (role.splitCoordinates && binding.splitCoordinates) {
-        return [
-            { key: 'lat', label: 'Latitude', optional: false },
-            { key: 'lon', label: 'Longitude', optional: false },
-            { key: 'alt', label: 'Altitude', optional: true },
-        ];
+    if (role.split && binding.split) {
+        return role.split.fields.map((field) => ({ key: field.key, label: field.label, optional: !!field.optional }));
     }
     if (role.multiple) {
         const count = Math.max(1, getMultipleProperties(binding).length);

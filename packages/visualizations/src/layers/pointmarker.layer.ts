@@ -1,6 +1,6 @@
 import { MapPinIcon } from '@lucide/vue';
 import type { LayerBuildStep, LayerDescriptor, LayerConfigRole, LayerCustomizeRole, LayerRestoreStep } from "../types";
-import { LocationRole } from "./common";
+import { LocationRole, OrientationSplit } from "./common";
 
 // Role and option names follow osh-js's PointMarkerLayer: a static option `X` is its property `X`,
 // and a config role with the same name is its `getX` function, which replaces the option when on.
@@ -12,6 +12,7 @@ export const PointMarkerLayerConfig: LayerConfigRole[] = [
         description: 'The heading the marker points to, in degrees.',
         type: 'ds',
         required: false,
+        split: OrientationSplit,
     },
     {
         role: 'markerId',

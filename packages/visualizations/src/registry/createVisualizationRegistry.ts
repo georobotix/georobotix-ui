@@ -53,6 +53,7 @@ function addUnique<T>(
  * - a visualization allows a layer that none of its views support, or that more than one supports
  * - a visualization has a default layer it does not allow, or more than one default layer on a
  *   view that holds only one layer
+ * - a layer has a role that is both `multiple` and `split` (the wizard can show only one picker)
  */
 export function createVisualizationRegistry(...catalogs: VisualizationCatalog[]): VisualizationRegistry {
     const layers = new Map<string, { entry: LayerDescriptor; catalog: string }>();
@@ -63,6 +64,14 @@ export function createVisualizationRegistry(...catalogs: VisualizationCatalog[])
         catalog.layers.forEach((layer) => addUnique(layers, 'layer', layer.layer, layer, catalog.id));
         catalog.views.forEach((view) => addUnique(views, 'view', view.id, view, catalog.id));
         catalog.visualizations.forEach((viz) => addUnique(visualizations, 'visualization', viz.id, viz, catalog.id));
+    }
+
+    for (const { entry: layer } of layers.values()) {
+        for (const role of layer.config) {
+            if (role.multiple && role.split) {
+                throw new Error(`Layer "${layer.layer}" has role "${role.role}" that is both multiple and split, which the wizard cannot show`);
+            }
+        }
     }
 
     for (const { entry: view } of views.values()) {

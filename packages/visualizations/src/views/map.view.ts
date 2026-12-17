@@ -1,5 +1,6 @@
 import { MapIcon } from '@lucide/vue';
 import type { ViewCustomizeRole, ViewDescriptor } from '../types';
+import { FrustumLayerDescriptor } from '../layers/frustum.layer';
 import { PointMarkerLayerDescriptor } from '../layers/pointmarker.layer';
 
 export const MapViewCustomize: ViewCustomizeRole[] = [
@@ -18,7 +19,7 @@ export const MapViewDescriptor: ViewDescriptor = {
     label: 'Map',
     description: 'Show data on a map.',
     icon: MapIcon,
-    layers: [PointMarkerLayerDescriptor],
+    layers: [PointMarkerLayerDescriptor, FrustumLayerDescriptor],
     supportsMultipleLayers: true,
     customize: MapViewCustomize,
 };

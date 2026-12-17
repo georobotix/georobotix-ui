@@ -26,7 +26,7 @@ withDefaults(defineProps<Props>(), {
   invalid: false,
 });
 
-const model = defineModel<string>();
+const model = defineModel<string | number>();
 
 const id = useId();
 </script>

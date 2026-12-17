@@ -1,5 +1,6 @@
 import type { VisualizationCatalog } from './types';
 import { CurveLayerDescriptor } from './layers/curve.layer';
+import { FrustumLayerDescriptor } from './layers/frustum.layer';
 import { PointMarkerLayerDescriptor } from './layers/pointmarker.layer';
 import { VideoLayerDescriptor } from './layers/video.layer';
 import { ChartViewDescriptor } from './views/chart.view';
@@ -14,6 +15,7 @@ export const oshCatalog: VisualizationCatalog = {
     id: 'osh',
     layers: [
         CurveLayerDescriptor,
+        FrustumLayerDescriptor,
         PointMarkerLayerDescriptor,
         VideoLayerDescriptor,
     ],

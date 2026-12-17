@@ -2,6 +2,7 @@
 // it is given.
 import type { Component } from 'vue';
 import {
+  AspectRatioControl,
   CheckboxControl,
   ColorControlMini,
   IconControl,
@@ -28,6 +29,7 @@ export const CustomizeInputComponents: Record<CustomizeInputType, Component> = {
   checkbox: CheckboxControl,
   select: SelectControl,
   icon: IconControl,
+  aspectRatio: AspectRatioControl,
 };
 
 /** What a binding needs that only the wizard has at runtime (e.g. the app's icons). */

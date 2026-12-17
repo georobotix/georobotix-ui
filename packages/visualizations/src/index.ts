@@ -39,6 +39,7 @@ export { iconKey, isIconValue, resolveIcon } from './icons/icons';
 // Layers
 export * from './layers/common';
 export * from './layers/curve.layer';
+export * from './layers/frustum.layer';
 export * from './layers/pointmarker.layer';
 export * from './layers/video.layer';
 

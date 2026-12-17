@@ -14,7 +14,8 @@ import type { BuildContext, LayerOutput } from './output';
  * - showPropertySelector?: optional flag of whether the role asks to select properties (e.g. mission builder does not show property selector for any roles)
  * - multiple?: optional flag of whether the role can have multiple properties selected in ds/cs picker.
  *   They are saved as `value`, `value2`, `value3`, ... in the order picked; adapters combine them
- * - splitCoordinates?: optional flag that offers the "Use separate Lat / Lon / Alt fields" switch (e.g. location)
+ * - split?: optional; offers a switch to pick the parts of a vector as separate properties (e.g. a location's
+ *   lat / lon / alt). Only roles with it list the parts of vectors; others pick a vector whole
  */
 export interface LayerConfigRole {
     role: string;
@@ -24,7 +25,18 @@ export interface LayerConfigRole {
     required: boolean;
     showPropertySelector?: boolean; // Default: TRUE
     multiple?: boolean; // Default: FALSE
-    splitCoordinates?: boolean; // Default: FALSE
+    split?: RoleSplit; // Default: none
+}
+
+/**
+ * How a role's value can be picked as separate properties instead of one vector.
+ * - label: the switch's text, e.g. "Use separate Lat / Lon / Alt fields"
+ * - fields: one property picker each, in order. `key` is the field's key in the output.
+ *   Optional fields may be left empty.
+ */
+export interface RoleSplit {
+    label: string;
+    fields: { key: string; label: string; optional?: boolean }[];
 }
 
 /**
@@ -54,7 +66,7 @@ export interface VisualizationLayerMap {
     CurveLayer: true;
     // DataLayer: true;
     // EllipseLayer: true;
-    // FrustumLayer: true;
+    FrustumLayer: true;
     // ImageDrapingLayer: true;
     // LoB: true;
     PointMarkerLayer: true;

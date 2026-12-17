@@ -26,6 +26,8 @@ export interface CustomizeInputMap {
     slider: { min?: number; max?: number; step?: number; units?: string };
     checkbox: Record<string, never>;
     select: { options: { label: string; value: string | number }[]; placeholder?: string };
+    /** Picks an aspect ratio (width / height) from `options`. Common ratios when not given. */
+    aspectRatio: { options?: { label: string; value: number }[] };
     /** Picks an icon from the list the app gives the wizard. `formats`: the formats offered (all by default). */
     icon: { formats?: IconFormat[] };
 }

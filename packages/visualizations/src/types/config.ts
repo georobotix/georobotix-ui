@@ -4,13 +4,14 @@ import type { VisualizationLayer } from './layer';
  * What one config role of a layer is bound to: a stream and the properties picked from it.
  * - datastreamId: the datastream the role reads from ("ds" roles)
  * - controlstreamId: the control stream the role sends to ("cs" roles)
- * - splitCoordinates: whether lat / lon / alt are picked as separate properties
- * - properties: picked property paths, keyed by `value`, or `lat` / `lon` / `alt` when split
+ * - split: whether the role's value is picked as separate properties (its role's `split` fields)
+ * - properties: picked property paths, keyed by `value` (`value2`, ... for several), or by the
+ *   role's split field keys (e.g. `lat` / `lon` / `alt`) when split
  */
 export interface RoleBinding {
     datastreamId?: string;
     controlstreamId?: string;
-    splitCoordinates: boolean;
+    split: boolean;
     properties: Record<string, string | undefined>;
 }
 

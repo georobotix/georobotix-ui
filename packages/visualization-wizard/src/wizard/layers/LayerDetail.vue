@@ -8,6 +8,7 @@ import {
   getPropertyFields,
   setMultipleProperties,
   type LayerConfig,
+  type RoleBinding,
 } from "@georobotix/visualizations";
 import {
   Button,
@@ -102,9 +103,18 @@ function propertyPlaceholder(datastreamId?: string, multiple = false) {
 const hasProperties = (datastreamId?: string) =>
   !!datastreamId && datastreamStore.getSchemaFields(datastreamId).length > 0;
 
+/**
+ * The properties a role's pickers list. The parts of a vector (e.g. a location's lat / lon / alt)
+ * are listed only when the role is split into separate fields (roles with a `split` offer the
+ * switch); otherwise the vector is picked as a whole.
+ */
+function propertyOptions(binding: RoleBinding) {
+  const fields = binding.datastreamId ? datastreamStore.getSchemaFields(binding.datastreamId) : [];
+  return binding.split ? fields : fields.filter((field) => !field.inVector);
+}
+
 /** The property paths of a datastream, for a role that takes several properties. */
-const propertyPaths = (datastreamId?: string) =>
-  datastreamId ? datastreamStore.getSchemaFields(datastreamId).map((field) => field.path) : [];
+const propertyPaths = (binding: RoleBinding) => propertyOptions(binding).map((field) => field.path);
 
 /** The display label of a property path (the path itself until the schema is loaded). */
 function propertyLabel(datastreamId: string | undefined, path: string) {
@@ -212,13 +222,13 @@ const tabTrigger =
             </div>
 
             <div v-if="layer.roles[role.role]" class="flex flex-col gap-4 pt-2 pb-2">
-              <div v-if="role.splitCoordinates" class="flex items-center gap-3 pl-3">
+              <div v-if="role.split" class="flex items-center gap-3 pl-3">
                 <Switch
                   :id="roleId(role.role, 'split')"
-                  v-model="layer.roles[role.role]!.splitCoordinates"
+                  v-model="layer.roles[role.role]!.split"
                 />
                 <Label :for="roleId(role.role, 'split')" class="text-base font-normal text-muted-foreground">
-                  Use separate Lat / Lon / Alt fields
+                  {{ role.split.label }}
                 </Label>
               </div>
 
@@ -240,12 +250,12 @@ const tabTrigger =
               </Field>
 
               <!-- A role that takes several properties: one list, saved in the order picked -->
-              <Field v-if="role.multiple && !layer.roles[role.role]!.splitCoordinates">
+              <Field v-if="role.multiple && !layer.roles[role.role]!.split">
                 <FieldLabel :for="roleId(role.role, 'properties')">Properties</FieldLabel>
                 <MultiSelect
                   :id="roleId(role.role, 'properties')"
                   :model-value="getMultipleProperties(layer.roles[role.role]!)"
-                  :items="propertyPaths(layer.roles[role.role]!.datastreamId)"
+                  :items="propertyPaths(layer.roles[role.role]!)"
                   :item-key="(path: string) => path"
                   :item-title="(path: string) => propertyLabel(layer.roles[role.role]!.datastreamId, path)"
                   :placeholder="propertyPlaceholder(layer.roles[role.role]!.datastreamId, true)"
@@ -272,7 +282,7 @@ const tabTrigger =
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem
-                        v-for="prop in datastreamStore.getSchemaFields(layer.roles[role.role]!.datastreamId!)"
+                        v-for="prop in propertyOptions(layer.roles[role.role]!)"
                         :key="prop.path"
                         :value="prop.path"
                         :style="{ paddingLeft: `${0.5 + prop.depth * 1}rem` }"

@@ -60,7 +60,7 @@ export function restoreLayer(
         const properties = Object.fromEntries(Object.entries(binding.fields).map(([key, field]) => [key, field.path]));
         roles[role.role] = {
             ...(role.type === 'cs' ? { controlstreamId: source.streamId } : { datastreamId: source.streamId }),
-            splitCoordinates: !!role.splitCoordinates && ('lat' in properties || 'lon' in properties),
+            split: !!role.split?.fields.some((field) => field.key in properties),
             properties,
         };
     }

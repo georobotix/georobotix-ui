@@ -17,6 +17,8 @@ export interface SchemaField {
   uom?: string;
   /** 0 for top-level fields. */
   depth: number;
+  /** Inside a Vector, at any depth (e.g. the lat / lon / alt of a location). */
+  inVector: boolean;
   /** The SWE component as the schema gives it. */
   component: any;
 }
@@ -33,15 +35,17 @@ function childComponents(component: any): any[] {
 /** Every component under a record schema's root, depth first in schema order. */
 export function flattenSchemaFields(recordSchema: any): SchemaField[] {
   const out: SchemaField[] = [];
-  const walk = (component: any, parentPath: string, parentLabel: string, depth: number) => {
+  const walk = (component: any, parentPath: string, parentLabel: string, depth: number, inVector: boolean) => {
     const name = component?.name ?? '';
     const path = parentPath ? `${parentPath}.${name}` : name;
     const ownLabel = component?.label ?? name;
     const label = parentLabel ? `${parentLabel} › ${ownLabel}` : ownLabel;
-    out.push({ path, name, label, type: component?.type ?? '', uom: component?.uom?.code, depth, component });
-    childComponents(component).forEach((child) => walk(child, path, label, depth + 1));
+    const type = component?.type ?? '';
+    out.push({ path, name, label, type, uom: component?.uom?.code, depth, inVector, component });
+    const childrenInVector = inVector || type === 'Vector';
+    childComponents(component).forEach((child) => walk(child, path, label, depth + 1, childrenInVector));
   };
-  childComponents(recordSchema).forEach((child) => walk(child, '', '', 0));
+  childComponents(recordSchema).forEach((child) => walk(child, '', '', 0, false));
   return out;
 }
 
