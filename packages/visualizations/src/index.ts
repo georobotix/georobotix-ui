@@ -10,9 +10,12 @@ export {
     createLayerConfig,
     createRoleBinding,
     createViewConfig,
+    getMultipleProperties,
     getPropertyFields,
     isCustomizeVisible,
     isLayerComplete,
+    multiplePropertyKey,
+    setMultipleProperties,
 } from './config/config';
 export { DEFAULT_MASTER_TIME_REFRESH_RATE, VISUALIZATION_CONFIG_VERSION } from './types/output';
 export {

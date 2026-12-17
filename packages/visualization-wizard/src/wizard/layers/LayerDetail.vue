@@ -4,7 +4,9 @@
 import { computed, nextTick, ref, toRef, watchEffect } from "vue";
 import {
   createRoleBinding,
+  getMultipleProperties,
   getPropertyFields,
+  setMultipleProperties,
   type LayerConfig,
 } from "@georobotix/visualizations";
 import {
@@ -15,6 +17,7 @@ import {
   Input,
   Label,
   LucideIcons,
+  MultiSelect,
   Select,
   SelectContent,
   SelectItem,
@@ -87,17 +90,27 @@ function setDatastream(roleKey: string, datastreamId: unknown) {
 }
 
 /** Placeholder for a role's property pickers, explaining why they are empty when they are. */
-function propertyPlaceholder(datastreamId?: string) {
+function propertyPlaceholder(datastreamId?: string, multiple = false) {
   if (!datastreamId) return "Select a datastream first";
   const status = datastreamStore.schemaStatus[datastreamId];
   if (status === "error") return "Couldn't load properties";
   if (status !== "loaded") return "Loading properties…";
   if (!datastreamStore.getSchemaFields(datastreamId).length) return "No properties";
-  return "Select property";
+  return multiple ? "Select properties" : "Select property";
 }
 
 const hasProperties = (datastreamId?: string) =>
   !!datastreamId && datastreamStore.getSchemaFields(datastreamId).length > 0;
+
+/** The property paths of a datastream, for a role that takes several properties. */
+const propertyPaths = (datastreamId?: string) =>
+  datastreamId ? datastreamStore.getSchemaFields(datastreamId).map((field) => field.path) : [];
+
+/** The display label of a property path (the path itself until the schema is loaded). */
+function propertyLabel(datastreamId: string | undefined, path: string) {
+  if (!datastreamId) return path;
+  return datastreamStore.getSchemaFields(datastreamId).find((field) => field.path === path)?.label ?? path;
+}
 
 // TODO: placeholder. Fills every datastream role that is on with the first datastream until
 // auto-mapping is built. Properties are left for the user to pick.
@@ -226,7 +239,22 @@ const tabTrigger =
                 </Select>
               </Field>
 
-              <div class="flex gap-3">
+              <!-- A role that takes several properties: one list, saved in the order picked -->
+              <Field v-if="role.multiple && !layer.roles[role.role]!.splitCoordinates">
+                <FieldLabel :for="roleId(role.role, 'properties')">Properties</FieldLabel>
+                <MultiSelect
+                  :id="roleId(role.role, 'properties')"
+                  :model-value="getMultipleProperties(layer.roles[role.role]!)"
+                  :items="propertyPaths(layer.roles[role.role]!.datastreamId)"
+                  :item-key="(path: string) => path"
+                  :item-title="(path: string) => propertyLabel(layer.roles[role.role]!.datastreamId, path)"
+                  :placeholder="propertyPlaceholder(layer.roles[role.role]!.datastreamId, true)"
+                  :disabled="!hasProperties(layer.roles[role.role]!.datastreamId)"
+                  @update:model-value="setMultipleProperties(layer.roles[role.role]!, $event)"
+                />
+              </Field>
+
+              <div v-else class="flex gap-3">
                 <Field
                   v-for="field in getPropertyFields(role, layer.roles[role.role]!)"
                   :key="field.key"

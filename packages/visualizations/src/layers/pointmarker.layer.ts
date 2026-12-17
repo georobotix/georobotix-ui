@@ -4,7 +4,6 @@ import { LocationRole } from "./common";
 
 // Role and option names follow osh-js's PointMarkerLayer: a static option `X` is its property `X`,
 // and a config role with the same name is its `getX` function, which replaces the option when on.
-// TODO: let `markerId` and `iconColor` take several properties.
 export const PointMarkerLayerConfig: LayerConfigRole[] = [
     { ...LocationRole, description: 'The geographical location of the point marker.' },
     {
@@ -17,16 +16,18 @@ export const PointMarkerLayerConfig: LayerConfigRole[] = [
     {
         role: 'markerId',
         label: 'Marker ID',
-        description: 'The property that tells markers apart, so each value gets its own marker.',
+        description: 'The properties that tell markers apart, so each combination of values gets its own marker.',
         type: 'ds',
         required: false,
+        multiple: true,
     },
     {
         role: 'iconColor',
         label: 'Icon Color',
-        description: 'The property the icon color is made from. Replaces the Icon Color option.',
+        description: 'The properties the icon color is made from. Replaces the Icon Color option.',
         type: 'ds',
         required: false,
+        multiple: true,
     },
     {
         role: 'label',

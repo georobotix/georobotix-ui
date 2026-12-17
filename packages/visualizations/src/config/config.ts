@@ -90,7 +90,33 @@ export function isCustomizeVisible(
     return !parent || isCustomizeVisible(parent, entries, values, seen);
 }
 
-/** The properties a role's binding picks: lat / lon / alt when split, else one `value`. */
+/**
+ * The key of a role's n-th property (from 0), for a role that takes several: `value`, `value2`,
+ * `value3`, ... The first is `value`, so a role with one property looks the same either way.
+ */
+export function multiplePropertyKey(index: number): string {
+    return index === 0 ? 'value' : `value${index + 1}`;
+}
+
+/** The properties picked for a role that takes several, in the order they were picked. */
+export function getMultipleProperties(binding: RoleBinding): string[] {
+    const paths: string[] = [];
+    for (let i = 0; binding.properties[multiplePropertyKey(i)]; i++) paths.push(binding.properties[multiplePropertyKey(i)]!);
+    return paths;
+}
+
+/** Replaces the properties of a role that takes several with `paths`, in that order. */
+export function setMultipleProperties(binding: RoleBinding, paths: string[]): void {
+    binding.properties = Object.fromEntries(paths.map((path, i) => [multiplePropertyKey(i), path]));
+}
+
+/**
+ * The properties a role's binding picks:
+ * - lat / lon / alt when its coordinates are split
+ * - for a role that takes several: one field per picked property (`value`, `value2`, ...), at
+ *   least `value`, which is the only required one
+ * - else one `value`
+ */
 export function getPropertyFields(role: LayerConfigRole, binding: RoleBinding) {
     if (role.splitCoordinates && binding.splitCoordinates) {
         return [
@@ -98,6 +124,14 @@ export function getPropertyFields(role: LayerConfigRole, binding: RoleBinding) {
             { key: 'lon', label: 'Longitude', optional: false },
             { key: 'alt', label: 'Altitude', optional: true },
         ];
+    }
+    if (role.multiple) {
+        const count = Math.max(1, getMultipleProperties(binding).length);
+        return Array.from({ length: count }, (_, i) => ({
+            key: multiplePropertyKey(i),
+            label: i === 0 ? 'Property' : `Property ${i + 1}`,
+            optional: i > 0,
+        }));
     }
     return [{ key: 'value', label: 'Property', optional: false }];
 }

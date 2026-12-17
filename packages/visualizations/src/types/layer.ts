@@ -12,7 +12,8 @@ import type { BuildContext, LayerOutput } from './output';
  * - type: Either "ds" or "cs" of whether to render a datasource or controlstream picker
  * - required: whether the role is required, making it selected/checked by default
  * - showPropertySelector?: optional flag of whether the role asks to select properties (e.g. mission builder does not show property selector for any roles)
- * - multiple?: optional flag of whether the role can have multiple properties selected in ds/cs picker
+ * - multiple?: optional flag of whether the role can have multiple properties selected in ds/cs picker.
+ *   They are saved as `value`, `value2`, `value3`, ... in the order picked; adapters combine them
  * - splitCoordinates?: optional flag that offers the "Use separate Lat / Lon / Alt fields" switch (e.g. location)
  */
 export interface LayerConfigRole {
